@@ -1,0 +1,185 @@
+{
+  "schema": "ltpm-framework-tools/v1",
+  "entries": [
+    {
+      "tool_id": "project-context",
+      "title": "定向读取 AI 上下文",
+      "purpose": "只读返回共用规则、项目启动摘要、指定节点或任务；关联索引分页，正文按需打开",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/read_context.py"
+      ],
+      "path": "scripts/read_context.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library",
+      "inputs": "rules | open/node/task --project-skill CHILD; node/task --id ID; --limit/--offset",
+      "outputs": "Read-only JSON projection and explicit coverage; no acceptance or version-check writes"
+    },
+    {
+      "tool_id": "project-page",
+      "title": "生成研究树网页",
+      "purpose": "展示子项目自己的研究内容、层级和节点关联",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/render_project_page.py"
+      ],
+      "path": "scripts/render_project_page.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "project-search",
+      "title": "查找项目记录与材料",
+      "purpose": "查询来源、材料位置和研究报告的关系",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/search_project.py"
+      ],
+      "path": "scripts/search_project.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "project-coordination",
+      "title": "跨项目目录",
+      "purpose": "按明确指定的项目查看地图和材料目录",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/coordinate_projects.py"
+      ],
+      "path": "scripts/coordinate_projects.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "project-init",
+      "title": "初始化项目",
+      "purpose": "创建子 Skill、初始任务和地图",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/init_project.py"
+      ],
+      "path": "scripts/init_project.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "project-validate",
+      "title": "校验项目",
+      "purpose": "检查项目记录、关系和版本的一致性",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/validate_project.py"
+      ],
+      "path": "scripts/validate_project.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "project-transaction",
+      "title": "项目正式提交",
+      "purpose": "准备候选、校验用户决定并生成回执",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/project_transaction.py"
+      ],
+      "path": "scripts/project_transaction.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "markdown-links",
+      "title": "Markdown 本地链接",
+      "purpose": "检查本地文件链接和路径",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/md_links.py"
+      ],
+      "path": "scripts/md_links.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "markdown-math",
+      "title": "Markdown 数学写法",
+      "purpose": "检查公式写法",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/md_math.py"
+      ],
+      "path": "scripts/md_math.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "framework-map",
+      "title": "刷新框架地图",
+      "purpose": "从实际目录和框架索引更新可视化",
+      "entry": [
+        "python3",
+        "{tool_root}/development/render_framework_tree.py"
+      ],
+      "path": "development/render_framework_tree.py",
+      "audience": "developer",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "runtime-build",
+      "title": "构建用户版",
+      "purpose": "按白名单构建并验证用户版文件",
+      "entry": [
+        "python3",
+        "{tool_root}/development/release/build_runtime.py"
+      ],
+      "path": "development/release/build_runtime.py",
+      "audience": "developer",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    },
+    {
+      "tool_id": "tool-reuse",
+      "title": "工具暂存审核与查找",
+      "purpose": "登记候选、记录使用、两次审核后归档并搜索工具",
+      "entry": [
+        "python3",
+        "{tool_root}/scripts/tool_reuse.py"
+      ],
+      "path": "scripts/tool_reuse.py",
+      "audience": "runtime",
+      "value": "reusable",
+      "dependencies": "Python 3 standard library; consult --help for inputs",
+      "inputs": "Explicit project and command parameters",
+      "outputs": "Reported by the selected command"
+    }
+  ]
+}

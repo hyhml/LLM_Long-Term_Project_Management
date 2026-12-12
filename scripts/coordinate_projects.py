@@ -15,7 +15,7 @@ class CoordinationError(ValueError):
     pass
 
 
-def coordinate(project_roots: list[Path]) -> dict:
+def coordinate(project_roots: list[Path], *, materials: bool = False, query: str | None = None) -> dict:
     if len(project_roots) < 2:
         raise CoordinationError("cross-project coordination requires at least two explicit project skills")
     participants = []
@@ -57,6 +57,12 @@ def coordinate(project_roots: list[Path]) -> dict:
                 },
             }
         )
+        if materials:
+            from research_catalog import material_directory
+            directory = material_directory(root, query)
+            participants[-1]["material_directory"] = directory
+            participants[-1]["coverage"]["searched"].extend(directory["coverage"]["searched"])
+            participants[-1]["coverage"]["not_searched"].append("registered searchable text bodies")
     return {
         "schema": "ltpm-cross-project-coordination/v1",
         "mode": "explicit-read-mostly",
@@ -73,9 +79,13 @@ def coordinate(project_roots: list[Path]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-skill", action="append", required=True, type=Path)
+    parser.add_argument("--materials", action="store_true", help="list material metadata and original project locators")
+    parser.add_argument("--query", help="filter material directory metadata; requires --materials")
     args = parser.parse_args()
     try:
-        result = coordinate(args.project_skill)
+        if args.query is not None and not args.materials:
+            raise CoordinationError("--query requires --materials")
+        result = coordinate(args.project_skill, materials=args.materials, query=args.query)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1

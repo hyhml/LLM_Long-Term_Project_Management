@@ -10,9 +10,9 @@ import sys
 from pathlib import Path
 
 from project_binding import require_binding
+from research_work import TREE_SCHEMA, report_path, reports
 
 VIEW_SCHEMA = "ltpm-project-map-view/v3"
-TREE_SCHEMA = "ltpm-research-content-tree/v1"
 PROJECT_SCHEMA = "ltpm-project-state/v2"
 TASK_BOARD_SCHEMA = "ltpm-task-board/v1"
 STORE_SCHEMA = "ltpm-record-store/v2"
@@ -184,6 +184,19 @@ def build_project_map(project: dict, board: dict, store: dict, sources: dict, *,
             f"../records/store.json#{tree_records[0]['id']}" if tree_records else None
         )
 
+    research = research_view(store) if not legacy else None
+    if research:
+        navigation["research"] = {
+            "tree_record_id": tree_records[0]["id"],
+            "nodes": [
+                {"id": node["node_id"], "title": node["title"], "parent": node["parent_id"]}
+                for node in research["nodes"]
+            ],
+            "reports": {
+                report_id: {"path": "../" + report_path(report_id), "nodes": record["content"]["nodes"]}
+                for report_id, record in research["reports"].items()
+            },
+        }
     return {
         "schema": VIEW_SCHEMA,
         "project_id": project.get("project_id"),
@@ -228,6 +241,48 @@ def bullet_lines(values: object, empty: str = "(none)") -> list[str]:
     return [f"- {inline(value)}" for value in values]
 
 
+def research_view(store: dict) -> dict | None:
+    archive = reports(store)
+    tree = next((record["content"] for record in store["records"] if record.get("kind") == "artifact"
+                 and isinstance(record.get("content"), dict) and record["content"].get("schema") == TREE_SCHEMA), None)
+    if tree is None or not (tree.get("workflow") == "object-centered" or archive):
+        return None
+    return {"nodes": tree["nodes"], "reports": archive, "unavailable_evidence": tree.get("unavailable_evidence", {})}
+
+
+def research_markdown(research: dict) -> list[str]:
+    archive = research["reports"]
+    lines = ["", "## Research tree", ""]
+    for node in research["nodes"]:
+        lines.append(f"- **{inline(node['title'])}** · `{inline(node['node_id'])}`")
+        lines.append(f"  - Research question: {inline(node['question'])}")
+        if node.get("parent_id"):
+            lines.append(f"  - Parent: `{inline(node['parent_id'])}`")
+        if node.get("depends_on"):
+            lines.append("  - Dependencies: " + ", ".join(map(inline, node["depends_on"])))
+        lines.append(f"  - Evidence assessment: {inline(node['evidence_assessment'])}")
+        for idea in node.get("user_ideas", []):
+            lines.append(f"  - User {inline(idea['status'])}: {inline(idea['text'])}")
+        for gap in node.get("open_gaps", []):
+            lines.append(f"  - Open question: {inline(gap)}")
+        for key, report in archive.items():
+            if node["node_id"] in report["content"]["nodes"]:
+                lines.append(f"  - [{inline(report['title'])}](../{report_path(key)})")
+    lines.extend(["", "### Research progress", ""])
+    for key, report in archive.items():
+        previous = report["content"].get("previous")
+        history = f" · [previous version](../{report_path(previous)})" if previous else ""
+        lines.append(f"- [{inline(report['title'])}](../{report_path(key)}){history}")
+        returned = report["content"].get("origin", {}).get("returned_task")
+        if returned and len(returned) == 64 and all(char in "0123456789abcdef" for char in returned):
+            lines.append(f"  - [Received task files](../work/returned-tasks/{returned}/)")
+    if research["unavailable_evidence"]:
+        lines.extend(["", "### Evidence to locate", ""])
+        for ref, title in research["unavailable_evidence"].items():
+            lines.append(f"- `{inline(ref)}` · {inline(title)}")
+    return lines
+
+
 def build_project_markdown(project: dict, board: dict, store: dict, sources: dict, view: dict, *, legacy: bool = False) -> str:
     """Build a compact human-review view from the same formal inputs as the JSON map."""
     contract = project["objective_contract"]
@@ -269,6 +324,9 @@ def build_project_markdown(project: dict, board: dict, store: dict, sources: dic
         ("Completion standard", "completion_standard"),
     ):
         lines.extend(["", f"### {heading}", "", *bullet_lines(contract.get(field))])
+    research = research_view(store) if not legacy else None
+    if research:
+        lines.extend(research_markdown(research))
 
     lines.extend(["", "## Tasks"])
     for priority in ("high", "low"):
@@ -320,7 +378,7 @@ def build_project_markdown(project: dict, board: dict, store: dict, sources: dic
                     f"- `{inline(source.get('source_id'))}` [{inline(source.get('source_type'))}] "
                     f"{inline(source.get('title'))} — access: {inline(source.get('access_scope'))}"
                 )
-    else:
+    elif not research:
         tree = next((node for node in view["nodes"] if node["type"] == "research-content-tree"), None)
         lines.extend(["", "## Research content tree", ""])
         if tree is None:
@@ -400,6 +458,8 @@ def main() -> int:
     try:
         binding = require_binding(root, write=True, allow_missing_derived=True)
         view = render(root)
+        from render_project_page import refresh_if_present
+        project_page = refresh_if_present(root)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1
@@ -411,6 +471,7 @@ def main() -> int:
                 "project_id": view["project_id"],
                 "binding_status": binding["status"],
                 "source_revision": view["source"]["project_revision"],
+                "project_page": project_page,
             },
             ensure_ascii=False,
             indent=2,

@@ -20,7 +20,7 @@ python scripts/project_transaction.py prepare \
   --operation-id descriptive-operation-id
 ```
 
-Present every proposal separately. Record each user decision as `accepted`, `accepted-with-modification`, `rejected`, or `deferred`. Do not edit the live formal files. Apply only accepted changes to the candidate directory printed by the command.
+Stage proposals only in the printed candidate directory. Keep the live files untouched. Include only project data and staged reports or tools. A proposed status such as `done` requires its own approval.
 
 Keep epistemic roles separate: a `claim` states an assertion, `evidence` records support, `attempt` records an action and outcome, `review` records an evaluation, and `decision` records an accepted project choice. Connect them with typed relations instead of collapsing them into one conclusion.
 
@@ -28,7 +28,17 @@ For an optional research content tree, propose changes to its accepted `artifact
 
 For research planning, present the causal chain in the proposal: accepted tree node and evidence gap → candidate task and acceptance evidence → user decision → accepted task-board change. After execution, propose evidence and tree revisions separately from any task-status change. A completed task may leave its originating tree question open.
 
-The decision ledger passed to commit is a JSON object with a non-empty `decisions` list. Every item requires `change_id`, `decision`, `operation`, `target`, and `reason`. An objective-contract change additionally requires an accepted `revise-objective` decision targeting `state/project.json#objective_contract`; keep `objective_id` unchanged and increment `objective_revision` once.
+## Preview and ask
+
+```bash
+python scripts/project_transaction.py preview --project-skill CHILD --operation-id OP
+```
+
+Show a numbered list of the affected objects and before → after values. Call out additions, removals, dependencies and effects. Open `proposal_file` for truncated values and inspect relevant staged bodies. Leave judgments to the user. List each changed field or list entry separately, even within one node. Structure independent judgments as distinct entries (e.g. `user_ideas`). A prose field stays whole. If its parts need different decisions, restage and preview them separately. New records and objective contracts are units. Each new report link is separate and requires its report. Keep `objective_id` stable and increment `objective_revision` once for an approved contract revision.
+
+Copy `decision_template` to a working JSON file outside the candidate. Keep `preview_sha256` and every `change_id`. Fill only `decision` and `reason` from the user's choices. Use `accepted`, `returned` (revise), `rejected` or `deferred`. Record feedback verbatim when supplied, otherwise leave the reason empty. An unanswered item stays blank until decided. The legacy `accepted-with-modification` applies only to an already reviewed, revised value. Never treat an instruction to revise as approval.
+
+Run a new preview after edits. On explicit reuse, pass `--previous-decisions FILE` to preview with the prior completed ledger from this operation and base. Show `carried_forward` and ask about changed items. Old unbound ledgers require a fresh review.
 
 ## Commit
 
@@ -39,9 +49,13 @@ python scripts/project_transaction.py commit \
   --decisions /absolute/path/decisions.json
 ```
 
-The tool verifies the live base revision, validates the candidate at that revision, advances all formal components exactly once, regenerates both project-map views, marks the retrieval index stale, validates again, publishes the files, and creates a receipt under `packages/archive/receipts/`. The tool validates the decision ledger but cannot infer whether every candidate edit corresponds to an accepted item; the maintainer/integrator must enforce that mapping during candidate editing and review.
+The tool recomputes the preview, checks complete decisions, and replays only accepted edits against the base. An invalid combination stops before publication. Ask about dependencies and preview revisions again. The tool checks final content, advances one revision, rebuilds views, marks the index stale and writes a receipt in `packages/archive/receipts/`. With no acceptance it records the review and returns `committed: false` without changing the revision.
 
-Successful commits remove their candidate data while preserving the plan and receipt. Projects created by older framework versions may retain committed candidates containing `SKILL.md`. Inspect them without mutation:
+## Recover prior work
+
+`python scripts/project_transaction.py history --project-skill CHILD --operation-id OP` locates full proposals, decisions and feedback in `work/transactions/OP/reviews/`. Referenced new report and tool bytes are stored once per digest there. A review records a decision. Check the receipt for publication. Preserve rejected work as experience outside the accepted tree. Ask separately before incorporating any lessons. Revise a pending candidate in place or use `prepare --revises OLD_OP` with a new operation ID after publication.
+
+Fully approved commits remove the managed candidate copy. Mixed outcomes and unrecognized files retain the candidate. Plans, reviews and receipts stay available. Older frameworks may have left committed candidates containing `SKILL.md`. Inspect them without mutation:
 
 ```bash
 python scripts/project_transaction.py cleanup-preview \
@@ -59,3 +73,7 @@ python scripts/project_transaction.py cleanup-committed \
 Cleanup requires matching committed plans and receipts, refuses a stale preview, leaves pending or unproven candidates untouched, does not advance project revision, and writes a separate cleanup receipt.
 
 This is a framework workflow transaction with in-process rollback. It is not crash-atomic storage: immutable snapshots and an atomic `HEAD` remain proposed in ADR-0001. Never claim stronger guarantees.
+
+## Reviewed tool artifacts
+
+Use references/tool-reuse.md for the two user review stages. Child tool archival returns a digest-bound archive-tool decision and stages versioned program files in the existing transaction. Include that accepted decision in the ledger; validate immutable old versions, publish new tool files with the same project revision and receipt, and refresh the project page. Closing a task or archiving its report checks task-local candidates; unreviewed or still-organizing items require review, while explicitly deferred items can stay pending. Total-skill personal tools and framework-development tool libraries publish separately from project transactions and retain local receipts.

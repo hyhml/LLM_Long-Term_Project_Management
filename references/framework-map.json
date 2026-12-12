@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "framework_version": "0.9.0",
+  "framework_version": "0.10.0",
   "compatibility": {
     "current_entry_protocol": 1,
     "supported_entry_protocols": [
@@ -55,7 +55,7 @@
     {
       "id": "explorer",
       "load_priority": "high",
-      "purpose": "Execute one confirmed task and produce a handoff without editing authoritative management state."
+      "purpose": "Execute one confirmed task in its project workspace and leave the report there for direct review. A separate transfer is optional when the user requests it and the workspace cannot be shared."
     }
   ],
   "storage_invariants": [
@@ -67,12 +67,12 @@
     {
       "id": "dual-derived-project-views",
       "load_priority": "high",
-      "rule": "project-map.json is the compact directly loaded machine view; project-map.md is the human-review view. Both are deterministic, non-authoritative projections of the same formal revision, and neither may be edited to change project facts."
+      "rule": "read_context.py returns focused AI context from accepted state; existing project-map.json and project-map.md remain compatible, rebuildable, non-authoritative projections. Never edit a view to change project facts or load all human/machine representations by default."
     },
     {
       "id": "tree-guides-task-map",
       "load_priority": "high",
-      "rule": "In research projects, the accepted content tree guides candidate tasks; only user-confirmed tasks enter the board and derived task-focused map. Task results return to the tree through separate evidence and tree review. The map shows the objective, tasks, and an optional tree entry, not every formal research record."
+      "rule": "In a research project, use one accepted object-centered tree to guide candidate tasks and find reviewed reports. Only user-confirmed tasks enter the board. Report archival and changes to the tree are reviewed separately. The project maps are derived navigation for this research tree and project state."
     },
     {
       "id": "pending-work-separation",
@@ -82,7 +82,7 @@
     {
       "id": "package-transport-boundary",
       "load_priority": "high",
-      "rule": "packages/ transports proposals, artifacts, and receipts; package presence or integrity never makes content authoritative."
+      "rule": "packages/ transports proposals, artifacts, and receipts; package presence or integrity never makes content authoritative. Imported executables remain quarantined until separately approved."
     },
     {
       "id": "stable-objective-contract",
@@ -92,12 +92,12 @@
     {
       "id": "epistemic-separation",
       "load_priority": "high",
-      "rule": "Claims, evidence, attempts, reviews, and decisions remain distinct; execution success and integrity checks do not prove a claim."
+      "rule": "Claims, evidence, attempts, reviews, and decisions remain distinct; execution success and integrity checks do not prove a claim. Retain failed attempts only with what failed, conditions, evidence and retry criteria."
     },
     {
       "id": "unified-write-transaction",
       "load_priority": "high",
-      "rule": "Every important management write uses base revision, itemized proposals, user decisions, candidate validation, one revision advance, publication, and a receipt."
+      "rule": "Stage in a prepared candidate. Run project_transaction.py preview and list each before/after for user decisions. Preserve feedback outside the tree. Commit only approved changes with the bound template, validation, one revision and a receipt. See references/commit.md."
     },
     {
       "id": "retrieval-coverage",
@@ -112,7 +112,7 @@
     {
       "id": "single-discoverable-project-entry",
       "load_priority": "high",
-      "rule": "A managed project has one canonical discoverable SKILL.md. Bootstrap must report when the project is outside the current Codex discovery path, and transaction candidates must never create additional skill entries."
+      "rule": "A managed project has one canonical SKILL.md and one data root. A previewed workspace-local discovery symlink may point to that same canonical directory; it is not a second project or copy. Resolve its real path and identity before project operations. Transaction candidates must never create additional skill entries."
     },
     {
       "id": "one-project-conversation",
@@ -129,7 +129,7 @@
     {
       "id": "two-axis-change-classification",
       "load_priority": "high",
-      "rule": "Continuously classify every material work item by layer, data subtype, and audience, then derive authority, storage, validation, version, and release controls; re-evaluate at new branches and lifecycle boundaries and split mixed work before writing."
+      "rule": "Continuously classify every material work item by layer, data subtype, and audience, then derive authority, storage, validation, version, and release controls; re-evaluate at new branches and lifecycle boundaries and split mixed work before writing. State the initial control summary and material reclassifications in dialogue."
     },
     {
       "id": "classification-boundary-preservation",
@@ -144,41 +144,63 @@
     {
       "id": "consent-based-framework-feedback",
       "load_priority": "high",
-      "rule": "A user-raised concern that may involve the framework triggers provisional classification. Already authorized context needs one final preview approval; reading new private or external material first needs one bounded collection approval. There is no automatic upload, and real feedback remains external to project records and framework releases."
+      "rule": "A user-raised concern that may involve the framework triggers provisional classification. Already authorized context needs one final preview approval; reading new private or external material first needs one bounded collection approval. There is no automatic upload, and real feedback remains external to project records and framework releases. Keep machine profiles outside exports; never include secrets, unrelated private paths or full conversations by default."
     },
     {
       "id": "three-failure-review",
       "load_priority": "high",
       "rule": "When local operator issue memory is authorized, for related tasks and repair attempts, consult references/problem-reminder.md and the shared issue tool. Record pending, failed, or passed based on verification; three failures for the same acceptance criterion and environment require review before further trial changes. Do not automatically create tools or infer success from execution alone."
+    },
+    {
+      "id": "shared-terminology",
+      "load_priority": "high",
+      "rule": "Use the confirmed definitions and canonical 【】 names in references/glossary.md for natural-language replies, rules and page explanations. Recognize aliases, preserve identifiers and user intent, distinguish candidate terms, and infer execution authority from the full instruction. Children use the shared glossary."
+    },
+    {
+      "id": "confirmed-task-contract",
+      "load_priority": "high",
+      "rule": "Before substantive work agree scope, expected result, non-goals, acceptance evidence, allowed side effects and stop condition; reuse an existing confirmed contract when it applies. Explorer changes only allowed artifacts and pending work, never formal state, derived views or accepted decisions."
+    },
+    {
+      "id": "reuse-before-building",
+      "load_priority": "high",
+      "rule": "Before another helper, search shared commands, personal/project tools and task candidates by purpose. Retain useful intermediate tools and context separately from research materials; before long-task archival let the user choose value and ownership, then organize/validate selected tools and obtain final acceptance before library registration. Use references/tool-reuse.md."
     }
   ],
   "capabilities": [
     {
+      "id": "focused-context",
+      "load_priority": "low",
+      "trigger": "Opening a project, reading a selected research node or task, or needing smaller model context and retrieval output.",
+      "reference": "references/context-reading.md",
+      "status": "active"
+    },
+    {
       "id": "project-bootstrap",
       "load_priority": "low",
       "trigger": "The user asks to create or initialize a managed project.",
-      "reference": "references/bootstrap.md",
+      "reference": "modules/bootstrap/bootstrap.md",
       "status": "active"
     },
     {
       "id": "machine-profile",
       "load_priority": "low",
       "trigger": "The private machine profile is missing or the user asks to update it.",
-      "reference": "references/local-environment.md",
+      "reference": "modules/environment/local-environment.md",
       "status": "active"
     },
     {
       "id": "explore-package",
       "load_priority": "low",
-      "trigger": "A confirmed task is being explored or needs to be handed to another conversation.",
-      "reference": "references/explore-and-package.md",
+      "trigger": "A confirmed task is being explored, or the user needs to transfer a task whose workspace cannot be shared.",
+      "reference": "modules/handoff/explore-and-package.md",
       "status": "active"
     },
     {
       "id": "integrate-package",
       "load_priority": "low",
       "trigger": "A .llmpack file must be verified, unpacked, reviewed, or integrated.",
-      "reference": "references/integrate.md",
+      "reference": "modules/handoff/integrate.md",
       "status": "active"
     },
     {
@@ -212,7 +234,7 @@
     {
       "id": "project-upgrade",
       "load_priority": "low",
-      "trigger": "A legacy, incompatible, or modified child adapter requires inspection or upgrade.",
+      "trigger": "A child reports an entry difference, a pending update, an interrupted refresh or a migration requirement. Shared updates apply on use.",
       "reference": "references/project-upgrade.md",
       "status": "active"
     },
@@ -243,6 +265,63 @@
       "trigger": "Starting related tasks, submitting issues, receiving user failure feedback, or verifying repair outcomes.",
       "reference": "references/problem-reminder.md",
       "status": "active"
+    },
+    {
+      "id": "derived-reusable-skills",
+      "load_priority": "low",
+      "trigger": "Creating or maintaining a reusable domain skill that uses LTPM and may itself generate project instances, or repairing workspace discovery entries.",
+      "reference": "references/derived-skills.md",
+      "status": "active"
+    },
+    {
+      "id": "tool-reuse",
+      "load_priority": "low",
+      "trigger": "Finding, creating, retaining, reviewing or archiving helper tools, or closing a long task with tool candidates.",
+      "reference": "references/tool-reuse.md"
+    }
+  ],
+  "modules": [
+    {
+      "id": "environment",
+      "title": "本机【工具】配置",
+      "description": "你授权后，检测本机可用【工具】、Skill 和模型，并将配置保存在本机。",
+      "directory": "modules/environment",
+      "entrypoint": "modules/environment/environment_profile.py",
+      "references": [
+        "modules/environment/local-environment.md"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "title": "【子 Skill】 生成",
+      "description": "新建项目时，根据已确认的目标、范围和初始工作生成项目入口及现有派生文件。",
+      "directory": "modules/bootstrap",
+      "entrypoint": "modules/bootstrap/init_project.py",
+      "references": [
+        "modules/bootstrap/bootstrap.md"
+      ]
+    },
+    {
+      "id": "validation",
+      "title": "项目结构校验",
+      "description": "检查项目身份、版本、【正式记录】和现有派生文件。用于新项目或提交前检查。",
+      "directory": "modules/validation",
+      "entrypoint": "modules/validation/validate_project.py",
+      "references": [
+        "references/data-model.md"
+      ]
+    },
+    {
+      "id": "handoff",
+      "title": "按需工作交接",
+      "description": "用户明确要求且接收方不能共享工作目录时，预览并打包待交接探索成果；接收后另行审阅。",
+      "directory": "modules/handoff",
+      "entrypoint": "modules/handoff/handoff.py",
+      "references": [
+        "modules/handoff/explore-and-package.md",
+        "modules/handoff/integrate.md",
+        "modules/handoff/handoff-schema.json"
+      ]
     }
   ],
   "framework_backlog": {

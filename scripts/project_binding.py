@@ -10,6 +10,8 @@ import re
 import sys
 from pathlib import Path
 
+from child_updates import PENDING_REFRESH, initial_status
+
 
 INSTANCE_SCHEMA = "ltpm-project-instance/v1"
 MANAGER_SKILL = "long-term-project-manager"
@@ -104,6 +106,7 @@ def make_instance(
         "entry_protocol": ENTRY_PROTOCOL,
         "created_with": framework_version,
         "last_adapter_update_with": framework_version,
+        "update_status": initial_status(framework_version),
         "created_at": created_at,
         "data_schemas": CURRENT_DATA_SCHEMAS,
         "ownership": {
@@ -149,6 +152,7 @@ def inspect_project(
     expected_project_id: str | None = None,
     *,
     allow_missing_derived: bool = False,
+    verifying_refresh: bool = False,
 ) -> dict:
     root = skill_root.expanduser().resolve()
     result = {
@@ -297,6 +301,10 @@ def inspect_project(
         issues.append("framework-managed adapter files were modified")
         return result
 
+    if not verifying_refresh and (root / PENDING_REFRESH).exists():
+        result.update({"status": "upgrade-required", "read_allowed": True})
+        issues.append("interrupted adapter update; run upgrade_project.py recover first")
+        return result
     result.update({"status": "compatible", "read_allowed": True, "write_allowed": True})
     return result
 

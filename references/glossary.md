@@ -1,17 +1,97 @@
-# LTPM core terms
+# LTPM 术语表与【】使用规则
 
-Use these terms when explaining the framework or naming its project files. A project may add its own domain vocabulary in its project-owned instructions; it must not redefine these authority boundaries.
+LTPM（Long-Term Project Manager）是本项目名称，包含开发者版本和分发给使用者的运行时。以下为用户确认的项目专有术语；自然语言中指向这些概念时，用户和 AI 均使用【】。项目自己的领域词汇由项目维护，与这里的框架术语分别管理，不能覆盖项目身份或正式修改权限的边界。
 
-| Term | Meaning |
+## 【】使用规则
+
+1. **标记专有含义。** 【】表示在本项目内有明确约定的术语，可指对象、区域、流程或操作；普通强调使用其他排版。
+2. **双方一致使用。** 在对话、规则说明、文档和网页说明中，指向已定义概念时，用户和 AI 使用完整标记。AI 不因用户某次省略标记而忽略已有定义；原话引用保留原文。
+3. **完整名称与统一名称。** 写【任务打包】，不拆为【任务】【打包】。每个概念使用一个正式名称，旧称与英文名称作为别名识别，主动表述使用正式名称。程序标识按第 8 条保留。
+4. **按功能确定边界。** 功能相同的名称优先合并；同一个普通词承担不同功能时明确区分。例如工具的登记入库与【归档】有不同对象和流程，不能直接套用同一定义。
+5. **新词先明确。** 用户提出新的【词语】时，AI 将其识别为需要明确的项目概念，依据用户解释理解，指出影响使用的具体缺口。新词经用户确认后纳入正式术语表；讨论中的候选明确标为“候选／待确认”。
+6. **保持原始意图。** 定义以用户的设计为依据，代码现状用于核对实现程度。变更定义或正式名称先与用户确认，保留旧称对应关系；发现实现偏离时说明差异，不能按实现悄悄改写定义。
+7. **按完整指令判断操作。** “讨论【打包】”与“执行【打包】”意图不同。是否操作、操作范围及修改权限由完整指令和已有授权决定，术语标记本身不产生执行授权。
+8. **程序标识保持原样。** 文件名、路径、命令、字段、标识符及原样代码保持实际写法。自然语言说明使用正式术语并建立对应关系，例如【研究树】对应 `ltpm-research-content-tree/v1`，不改写该标识符。
+
+## 核心术语：研究内容与工作
+
+| 术语 | 含义与边界 |
 | --- | --- |
-| **LTPM** | Long-Term Project Manager: the whole long-term project-management framework. In this repository it includes development material; the installed runtime is its user-facing part. |
-| **Total skill / 总 skill** | The installed, explicitly invoked `long-term-project-manager` skill. It provides shared protocols and tools but stores no concrete project's accepted facts. It is not the project's parent objective. |
-| **Child skill / 子 skill** | One project-local, explicitly invoked thin adapter. It binds a stable project identity and delegates shared behavior to a compatible total skill. Its project-owned files hold that project's data and instructions. |
-| **Research content tree / 内容树** | An optional, accepted structure for research questions, dependencies, evidence assessments, and gaps. It guides candidate task planning. A tree node is a content question, not a scheduled task or a truth verdict. |
-| **Project map / 项目地图** | A rebuildable view for locating the objective, confirmed tasks, their status, and an entry to an accepted content tree when present. It is derived from formal data and cannot approve a task or change research content. |
-| **Task board / 任务板** | Formal scheduling data in `state/task-board.json`: `high` and `low` priorities and task lifecycle statuses. Only user-accepted task changes enter it. |
-| **Formal record / 正式记录** | A user-accepted item in `records/store.json`, such as a task, claim, evidence item, or artifact. Acceptance records a project decision; it does not by itself prove an external claim. |
-| **Pending work / 待审核工作** | Exploration and proposals under `work/`. They do not enter formal records, the task board, or derived views until accepted through a transaction. |
-| **Transaction / 正式事务** | An itemized, user-decided change from one project revision to the next, validated before publication and followed by a receipt. Tree and task changes require separate decisions even when committed in one revision. |
+| 【总 Skill】 | 提供共用规则、模板和程序的框架。持有共用能力，不保存具体项目的正式研究内容。 |
+| 【子 Skill】 | 绑定具体项目身份，管理项目专用内容，并调用兼容的【总 Skill】共用能力的项目入口。 |
+| 【研究树】 | 围绕研究对象及其组成部分、关系组织用户想法、已有认识和待研究问题的简练核心结构。不同项目使用自己的领域结构，内容及其修改由用户确认。 |
+| 【研究节点】 | 【研究树】中针对研究对象某个部分或关系的单元，例如反应器设计或分离过程设计。节点可包含问题与用户想法；它不是一项排程工作，也不因某项【任务】完成而自动结束。 |
+| 【研究报告】 | 对某部分研究过程与结果的详细说明，通常为 Markdown，可关联多个【研究节点】并引用【原始材料】。完成稿仍可待审阅，只有被接受的版本才进入正式研究内容。 |
+| 【原始材料】 | 被研究或引用的文献、原始代码、数据等。主要纵向存储于所属项目、分支或【任务】的位置，通过引用和目录建立横向联系。 |
+| 【研究思路记录】 | 保存讨论中的想法、判断理由、探索过程和未决问题的记录，可以独立于【任务】积累。保存记录不表示已经接受其内容为【研究树】的修改。 |
+| 【集中整理】 | 在用户发起后，综合积累的【研究思路记录】及已有成果，形成较全面的【研究树】修订建议，再由用户审阅。原始记录继续保留。 |
+| 【任务】 | 有明确范围和预期成果的具体工作，可分工、并行或跨设备执行。可来自用户灵感或【研究树】，由用户确认后执行；工作完成、报告接受和修改树本体分别决定。 |
+| 【任务区】 | 每个【任务】独立留存约定、执行记录、文件和待审阅成果的工作位置。日常工作从原目录审阅与接续，跨对话本身不要求先生成传递包。 |
+| 【横向材料目录】 | 登记【原始材料】的位置、归属及引用关系，支持跨分支和明确指定项目间的查找与定位。材料继续保存在原有纵向位置。 |
 
-For research projects, the planning direction is **content tree → candidate task → user decision → task board and map**. Execution results then return as proposed evidence or tree changes for another review. The map remains useful for navigating already confirmed work.
+## 核心术语：审阅与传递
+
+| 术语 | 使用时机、内容与结果 |
+| --- | --- |
+| 【归档】 | 本地完成或接收回传【任务】后，审阅并接受其成果，将被接受的【研究报告】纳入项目正式研究内容，并关联【研究树】。修改树本体以及更新【任务】完成状态需分别获得用户批准。 |
+| 【打包】 | 跨设备传递研究上下文时，将被接受的【研究树】及已归档的【研究报告】制成 ZIP，附带恢复项目所需的身份与校验信息；【原始材料】留在其引用位置。 |
+| 【任务打包】 | 需要传递单个【任务】成果时，将本次【研究报告】及获准传递的【原始材料】制成可传递、复用的 ZIP。接收后仍需当地审阅及【归档】；【任务】可以在任一设备提出。 |
+
+日常路径：【研究树】讨论与修订 → 确认【任务】 → 在【任务区】执行并形成【研究报告】 → 审阅后【归档】；树本体的修改单独确认。
+
+跨设备例子：A【打包】 → 传给 B → B 执行 A 已有的【任务】或在 B 新确认的【任务】 → B【任务打包】 → 传回 A → A 审阅后【归档】。
+
+## 核心术语：工具管理
+
+| 术语 | 含义与边界 |
+| --- | --- |
+| 【工具】 | 用于生成、处理、计算或检查的程序、脚本等。按用途与【原始材料】区分；同一份代码可以在研究其内容时作为【原始材料】，在执行处理时作为【工具】。 |
+| 【候选工具】 | 执行中暂时保留、尚未完成正式审核与登记的【工具】，包括小型中间脚本和有参考价值的实现。保留不要求先完成通用化。 |
+| 【工具复用】 | 覆盖搜索已有能力、识别新【工具】、暂存、两次用户审核、整理验证、登记以及后续查找调用的完整流程。第一次选择价值与归属，第二次接受整理后的文件、说明和目标位置。 |
+| 【临时工具目录】 | 在当前长【任务】中保存【候选工具】、背景与使用证据的位置，支持接续、搜索、调用和提报。位置与必要背景随工作保留。 |
+| 【共用工具库】 | 保存用户接受的、可供不同项目使用的【工具】的本机库，独立于具体项目内容及【总 Skill】的安装与发行目录。 |
+| 【项目工具库】 | 保存归属于当前项目、经用户接受的【工具】。一般项目沿【子 Skill】的正式管理流程保存；LTPM 自身的专用开发工具直接由开发者版本及 Git 管理。 |
+
+【工具】登记入库使用其专门的两次审核流程，不能因为同样使用“归档”一词，就与报告的【归档】混同。可复用价值与参考价值分别说明，参考实现可以没有直接执行入口。
+
+## 辅助术语：导航与正式管理
+
+| 术语 | 含义与边界 |
+| --- | --- |
+| 【任务板】 | 【任务】优先级与生命周期状态的正式排程数据，当前对应 `state/task-board.json`。内容修改需要用户确认。 |
+| 【正式记录】 | 经用户接受并进入 `records/store.json` 的项目内容，例如工作条目、判断、证据或成果。接受表示项目决定，不等于证明外部主张为真。 |
+| 【待审核工作】 | 保存在 `work/` 的探索、讨论及提案，尚未被接受为正式内容。页面可明确标出它们的待审核状态，展示本身不改变其地位。 |
+| 【正式事务】 | 对重要项目管理修改逐项记录用户决定，从一个项目修订版校验并提交至下一版、生成回执的共用机制。同次提交中的报告接受、树修改及排程修改仍分别决定。 |
+
+## 关键区分与设计理由
+
+以下概述已确认的设计理由，帮助后续修改继续围绕原始诉求；定义及八条【】规则保持原意。ADR 编号用于追溯开发记录，链接的共用协议在用户版中同样可读。
+
+| 关键区分 | 为什么这样设计 | 设计依据与共用入口 |
+| --- | --- | --- |
+| 【研究树】、【研究节点】与【任务】 | 研究对象及其关系需要持续积累，具体工作则可以分工、并行和跨设备执行。分别管理，才能让工作完成后留下成果，而不把一次工作结束等同于研究问题已经解决。 | ADR-0020；[研究工作协议](research-content-tree.md) |
+| 【研究报告】与【原始材料】 | 报告保留经过整理的研究过程与结果，材料保留可追溯的原始依据。通过引用连接两者，并以纵向存储、横向定位支持复用，避免为便于查找而搬动或重复保存全部原件。 | ADR-0022；[材料与研究内容的关系](research-content-tree.md) |
+| 【研究思路记录】与【集中整理】 | 讨论中的想法和判断理由值得先留下，不必立即变成具体工作或树修改。积累后再综合审阅，可以看到跨分支联系，并由用户决定哪些内容进入【研究树】。 | ADR-0022；[记录与整理协议](research-content-tree.md) |
+| 【归档】、【打包】与【任务打包】 | 本地接受成果、跨设备传递研究上下文、传递单项工作成果解决的是不同需要。分别命名可以让日常工作直接接续，只在需要传递时创建包；传递成功本身不替代用户接受成果。 | ADR-0020；[本地审阅与跨设备传递](research-content-tree.md) |
+| 【工具】与【原始材料】 | 文件用途决定其管理方式：执行处理的代码与被研究的代码可能是同一文件，但承担不同角色。按实际用途区分，才能既保留研究依据，也识别值得复用的小脚本。 | ADR-0024；[工具与材料的区分](tool-reuse.md) |
+| 【工具复用】及两次审核 | 执行中先保留【候选工具】，减少中间能力丢失和重复编写。先由用户选择价值及归属再整理，随后审核实际文件和目标位置，既减少无效整理，也让正式入库依据具体版本。 | ADR-0024；[留存与两次审核](tool-reuse.md) |
+
+## 别名与实现入口
+
+旧称与英文名称用于识别历史内容。自然语言主动表述采用上面的正式名称，既有文件与数据标识保持原样。
+
+| 正式名称 | 旧称／英文对应 | 主要入口 |
+| --- | --- | --- |
+| 【总 Skill】、【子 Skill】 | Total skill、Child skill | `SKILL.md`、[项目绑定](project-binding.md) |
+| 【研究树】 | 内容树、研究内容树、Research content tree、Research tree | [研究协议](research-content-tree.md)；`ltpm-research-content-tree/v1` |
+| 【研究节点】、【研究报告】 | Tree node、Research report | 同上；`content.nodes`、`records/materials/reports/` |
+| 【研究思路记录】、【集中整理】 | Discussion note、Consolidated review | 同上；`work/discussions/`、`work/reviews/` |
+| 【任务】、【任务区】 | Task、Task workspace | 同上；`work/explorations/<task-id>/` |
+| 【原始材料】、【横向材料目录】 | Original materials、Horizontal material directory | 同上及[检索协议](retrieval.md)；来源位置及引用关系 |
+| 【归档】、【打包】、【任务打包】 | Report archival、Research-tree export、Task-result export | 同上；`stage-report`、`export`、`export-task` |
+| 【工具】、【候选工具】、【工具复用】 | Tool、Candidate tool、Tool reuse | [工具协议](tool-reuse.md)；`scripts/tool_reuse.py` |
+| 【临时工具目录】 | Task candidate-tool directory | 同上；`work/candidate-tools/<task-id>/` |
+| 【共用工具库】、【项目工具库】 | Personal common library、Project tool library | 同上；`--library-root` 与按项目归属保存的版本 |
+| 【任务板】、【正式记录】、【待审核工作】、【正式事务】 | Task board、Formal record、Pending work、Transaction | [数据模型](data-model.md)、[提交协议](commit.md) |
+
+“树干、树叶、空气中的养分”保留为理解三层内容的比喻，不另设独立正式术语。

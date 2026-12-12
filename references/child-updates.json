@@ -1,0 +1,93 @@
+{
+  "schema": "ltpm-child-updates/v1",
+  "releases": [
+    {
+      "version": "0.9.2-dev.1",
+      "summary": "子 Skill 增加总 Skill 版本检测和经用户批准的入口更新。",
+      "audience": "已创建的项目子 Skill，以及从其他设备恢复的项目入口。",
+      "impact": "打开项目时比较已安装总 Skill 与上次检测的版本。版本变化后，合并展示适用更新。模板新增版本检测指令，研究树、任务、报告和专用说明由项目继续维护。",
+      "instructions": "运行 check-updates。向用户展示适用说明和 propose 返回的文件差异。用户批准后用 apply 更新入口和调用配置，校验并记录结果；暂缓时运行 defer-updates，以后可以用 show-updates 找回。",
+      "action": "refresh-adapter"
+    },
+    {
+      "version": "0.9.2-dev.2",
+      "summary": "研究对象树增加材料横向检索、用户发起的思路集中整理和项目说明页面。",
+      "audience": "使用研究树、报告和讨论记录的项目子 Skill。",
+      "impact": "共用规则和程序支持报告 source_refs、已授权正文 search_text_paths，以及保留输入版本的整理记录。新项目生成 views/project.html，已有项目可主动生成。原有树、任务和报告继续兼容。",
+      "instructions": "先向用户展示本说明。需要时生成项目页面，逐项确认报告材料引用及可搜索的正文路径。集中整理由用户发起，审阅提案后再提交。项目专用说明由用户和 AI 共同维护，复核后记录确认。受管入口若有差异，展示后经用户批准同步。",
+      "action": "refresh-adapter"
+    },
+    {
+      "version": "0.9.2-dev.3",
+      "summary": "原始材料以纵向归属和存储为主，横向目录支持跨项目定位。",
+      "audience": "登记、检索或跨项目复用原始材料的子 Skill。",
+      "impact": "材料目录和检索结果返回登记项目及原始 location。原始材料保留在所属分支或任务目录，部分材料可被其他分支引用。",
+      "instructions": "按需补充已接受材料的 location，沿原路径保留正文。跨项目目录检索用 coordinate_projects.py --materials，重复指定参与项目，可用 --query 筛选登记信息。目录只读返回位置和引用关系，需要正文时再按范围读取。已有项目可重新生成页面，查看纵向存储与横向目录的说明。",
+      "action": "review"
+    },
+    {
+      "version": "0.9.2-dev.4",
+      "summary": "子项目网页以真实研究树为主体，统一支持层级布局与交互。",
+      "audience": "已有研究树或准备建立研究树的项目子 Skill。",
+      "impact": "按本项目的 parent_id 和 depends_on 展示研究对象层级与依赖。支持多顶层分支、折叠、缩放、平移和节点搜索，选中后展开用户想法、未决问题、报告、讨论、任务及材料位置。默认只加载简练内容和关联摘要。",
+      "instructions": "用户要求查看研究树时，在当前项目运行 render_project_page.py --project-skill CHILD 并交付 views/project.html。首次确认研究树和后续正式提交后会创建或刷新页面，跨设备恢复也会重建。需要已授权材料正文离线检索时，显式增加 --include-material-text。原有项目记录和人工说明继续保留，浏览操作只改变显示。",
+      "action": "review"
+    },
+    {
+      "version": "0.9.2-dev.5",
+      "summary": "【工具复用】增加任务内临时目录、两次审核及总／子 Skill 归属。",
+      "audience": "创建、调用或归档辅助脚本的子项目与框架开发任务。",
+      "impact": "候选工具可以在同一长任务中搜索和继续使用。归档前用户选择复用或参考价值及归属，整理验证后最终接受；项目工具走正式事务，本机共用工具保存在独立用户工具库。",
+      "instructions": "按需读取 tool-reuse.md。先搜索已有能力，广泛登记辅助脚本并保留背景。长任务完成前运行 review --save 逐项提报。用户筛选后整理，最终批准匹配摘要后归档。暂缓项保留位置，不自动发布用户工具。",
+      "action": "review"
+    },
+    {
+      "version": "0.9.2-dev.6",
+      "summary": "AI 入口按需读取，默认项目上下文由只读程序筛选。",
+      "audience": "所有项目子 Skill。",
+      "impact": "新增 read_context.py rules/open/node/task；项目指令、必要约束和节点理由完整保留，关联清单分页。旧 JSON／MD、存储格式与入口协议兼容，版本检查仍独立运行。",
+      "instructions": "展示本说明及 propose 的入口差异，批准后更新受管模板。首次使用读取项目启动摘要，再按当前工作读节点、任务和协议；不要默认同时读完整 JSON、MD 和网页。保留项目专用指令及全部项目内容。",
+      "action": "refresh-adapter"
+    },
+    {
+      "version": "0.9.2-dev.7",
+      "summary": "修正节点读取、任务约定重复和整理全文展示，统一旧协议。",
+      "audience": "使用定向读取及研究树可视化的子 Skill。",
+      "impact": "节点查询支持研究树已接受的中文、点号等字符串 ID。open 的完整任务约定只在 task.contract 返回，current_focus.task_contract_ref 指向它；相同生成块仅作响应去重。网页保留整理全文并默认折叠。项目文件格式和入口协议不变。",
+      "instructions": "展示本说明和 propose 的模板差异，经用户批准同步。读取引用位置的完整约定，原任务说明不修改；约定不同或格式不明确时保留全文核对。没有当前任务由用户选择，不自动选择高优先级第一项。现有项目页面在正常生成时获得全文展示，无需批量重建。",
+      "action": "refresh-adapter"
+    },
+    {
+      "version": "0.9.2-dev.8",
+      "summary": "新【任务】校验本地编号，跨设备按明确委派关系识别原任务。",
+      "audience": "建立【任务】或使用【任务打包】的【子 Skill】。",
+      "impact": "程序为新任务生成唯一标识。独立回传不触发同号本地任务的【工具复用】审核。历史编号和旧包保留，无需批量改写。",
+      "instructions": "委派时随任务说明传递 read_context.py task 返回的 assignment_ref，在执行任务中保存为 assignment。回传按 assignment_status 核对，只有编号时人工复核，身份冲突时保留待审。原任务状态和【研究树】修改仍须分别确认。",
+      "action": "review"
+    },
+    {
+      "version": "0.9.2-dev.9",
+      "summary": "逐条列出改动，由用户判断。未通过的原稿和意见留在审阅历史。",
+      "audience": "通过【正式事务】提交项目变更的【子 Skill】。",
+      "impact": "报告、节点关联、任务状态分别决定。旧决定清单须重新预览。已提交的项目内容和回执保持原样。",
+      "instructions": "在候选区拟好变更，运行 project_transaction.py preview，逐条展示前后差异。按用户意见填写决定模板副本，再用 commit 核对提交。使用 history 找回原稿和意见。",
+      "action": "review"
+    },
+    {
+      "version": "0.9.2-dev.10",
+      "summary": "共用规则和程序随调用生效。已有入口按实际差异局部更新。",
+      "audience": "已有【子 Skill】以及调用 LTPM 程序的派生 Skill。",
+      "impact": "普通入口更新只备份和替换有变化的受管文件，保留项目内容与修订号。项目数据格式保持不变。",
+      "instructions": "首次打开时检查版本，只读检查加 --read-only。展示入口差异，批准后再同步。旧升级计划重新生成。派生程序须核对新版逐项提交接口。",
+      "action": "refresh-adapter"
+    },
+    {
+      "version": "0.10.0",
+      "summary": "以【研究树】接续工作，在【任务区】直接审阅和【归档】。共用规则和程序随调用生效，已有入口按差异更新。",
+      "audience": "已有【子 Skill】、跨设备恢复的项目和调用 LTPM 程序的派生 Skill。",
+      "impact": "延续入口协议 1 和现有项目数据格式。新版入口增加版本检测和按需读取。报告、树的修改及任务完成状态分别审批。旧审批清单和旧升级计划需要重新生成。",
+      "instructions": "首次打开用 check-updates 检查兼容性，纯检查加 --read-only。合并说明跨版本影响。仅在入口有差异时用 propose 展示改动，经批准后局部同步，保留项目指令和数据。需要迁移时另行提案。派生 Skill 由各自维护者适配逐项审批和模板位置。",
+      "action": "refresh-adapter"
+    }
+  ]
+}

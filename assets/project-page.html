@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目【研究树】</title>
+<style>__PROJECT_STYLE__</style>
+</head>
+<body>
+<main>
+<header><div><small>LTPM · 子项目【研究树】</small><h1 id="name"></h1><p id="objective"></p><small id="revision"></small></div><div id="counts" class="header-counts"></div></header>
+<section class="tree-panel" aria-labelledby="tree-title">
+<div class="section-heading"><div><h2 id="tree-title">研究对象与问题</h2><p id="tree-caption" class="muted"></p></div><a href="#commentary-panel">项目说明</a></div>
+<div class="toolbar"><label for="node-search">定位【研究节点】</label><input id="node-search" type="search" placeholder="名称、研究问题、用户想法或未决问题"><button id="expand-all">展开全部</button><button id="collapse-all">收起分支</button><label class="check"><input id="dependencies" type="checkbox">显示全部依赖</label></div>
+<div id="node-results" class="search-results" aria-live="polite"></div>
+<div class="graph-tools"><button id="zoom-out" aria-label="缩小【研究树】">−</button><output id="zoom-level">100%</output><button id="zoom-in" aria-label="放大【研究树】">＋</button><button id="fit">回到全图</button><span>拖动空白处平移 · 点击节点查看内容</span></div>
+<div id="viewport" tabindex="0" aria-label="【研究树】画布，可滚动或拖动平移"><div id="space"><div id="graph"><svg id="tree-edges" aria-hidden="true"></svg><div id="tree-nodes" role="group" aria-label="【研究节点】"></div></div></div><div id="empty-tree" hidden></div></div>
+<div class="legend"><span>实线箭头 · 父子层级</span><span class="dependency">虚线箭头 · 前置节点 → 依赖它的节点</span><span>折叠只改变显示</span></div>
+</section>
+<div class="workspace">
+<aside class="outline-panel"><h2>分支导航</h2><div id="outline"></div><p class="muted">选择节点后，下方展开关联【研究报告】、【研究思路记录】与【原始材料】。【研究树】内容经用户确认后更新。</p></aside>
+<section class="panel" id="details" aria-live="polite"><h2>选择一个【研究节点】</h2><p class="muted">查看研究问题、用户想法、判断依据和未决问题。</p></section>
+</div>
+<details class="panel"><summary>本项目【工具】· 【候选工具】与已入库条目</summary><p>长【任务】中暂存【候选工具】，结束前由用户筛选价值和归属；整理、验证后再审核入库。【共用工具库】通过【总 Skill】的共用搜索入口查找。</p><div id="project-tools"></div></details>
+<details class="panel" id="material-directory"><summary>【横向材料目录】 · 当前项目</summary><p>材料沿所属分支或【任务】纵向存放。目录帮助定位原位置和引用报告；跨项目定位使用明确指定项目的共用目录【工具】。</p><div class="toolbar"><label for="material-search">搜索【原始材料】</label><input id="material-search" type="search" placeholder="【原始材料】名称、登记信息"><button id="clear-materials">清除搜索</button></div><p id="material-status" aria-live="polite" class="muted"></p><div id="materials" class="cards"></div></details>
+<details class="panel"><summary>项目【任务】与未关联到节点的记录</summary><h3>项目【任务】</h3><div id="tasks"></div><h3>项目级【研究报告】与【研究思路记录】</h3><div id="unassigned"></div></details>
+<section class="panel" id="commentary-panel"><h2>项目说明 · 给人读的注释</h2><p id="commentary-state"></p><pre id="commentary"></pre><div id="commentary-link"></div><details><summary>【研究树】与日常工作如何联系</summary><p>【研究树】组织研究对象、部件及问题之间的联系。【研究报告】保存详细论证，【原始材料】保留原始依据。用户的想法和理由可以先积累为【研究思路记录】，再由用户发起【集中整理】。</p><p>【任务】从用户灵感或【研究树】展开，确认后在独立【任务区】执行，【研究报告】经审阅【归档】。树的修订另行确认。日常本地工作直接读取工作目录；跨设备时再使用【打包】和【任务打包】。</p><p>AI 按需读取代码、规则和结构化内容；本页和人工注释解释这些内容的含义及理由。</p></details></section>
+<details class="panel"><summary>已接受的【集中整理】结果</summary><div id="reviews"></div></details>
+<details class="panel"><summary>数据与检索覆盖范围</summary><div id="coverage"></div><p>默认网页包含【研究树】与关联摘要，【研究报告】和【原始材料】通过文件链接按需打开。可显式使用页面生成命令的 <code>--include-material-text</code> 参数，为已有授权正文生成离线全文检索快照。</p><p>节点来自 <code>records/store.json</code>，材料目录来自 <code>sources/registry.json</code>，人工说明保存在 <code>project-commentary.md</code>。网页由【总 Skill】的共用程序生成。</p></details>
+<footer>本页是项目版本的离线快照。正式提交和跨设备恢复后刷新；手工修改文件后请重新生成。浏览、折叠与缩放保持项目内容不变。</footer>
+</main>
+<script type="application/json" id="project-data">__PROJECT_DATA__</script>
+<script>__TREE_LAYOUT__</script>
+<script>__PROJECT_SCRIPT__</script>
+</body>
+</html>

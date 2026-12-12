@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTPM 使用指南</title>
+<style>
+  :root { color-scheme: light; color: #172840; background: #f4f7fb; font: 100%/1.65 system-ui, "Microsoft YaHei", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { border-bottom: 1px solid #cbd9ee; background: linear-gradient(135deg, #eaf1fd, #fff); }
+  .wrap { width: min(1030px, calc(100% - 36px)); margin-inline: auto; }
+  header .wrap { padding-block: clamp(28px, 5vw, 55px); }
+  h1 { font-size: clamp(2rem, 6vw, 3.7rem); margin: 0; line-height: 1.2; }
+  h2, h3 { line-height: 1.3; }
+  p { margin-block: 10px; }
+  #version { display: inline-block; color: #234781; background: #fdfdff; border: 1px solid #c5d3ea; border-radius: 5px; padding: 2px 9px; }
+  main { padding-block: 24px 42px; }
+  .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 14px; }
+  article { border: 1px solid #ccd8eb; border-radius: 9px; background: #fff; padding: 16px 19px; }
+  article h3 { margin: 0; }
+  article code { color: #38516e; overflow-wrap: anywhere; }
+  article ul { padding-left: 19px; margin-bottom: 0; }
+  a { color: #174eab; text-underline-offset: .18em; overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid #1657c1; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>LTPM 使用指南</h1>
+    <p>让项目在换对话后继续，并保留值得积累的讨论与探索结果。</p>
+    <code id="version"></code>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="start-title">
+    <h2 id="start-title">开始使用</h2>
+    <p>在 Codex 中调用 <code>$long-term-project-manager</code> 初始化项目。后续开新对话时，调用该项目自己的【子 Skill】。<a href="../README.md">安装与工作流程</a></p>
+  </section>
+  <section aria-labelledby="modules-title">
+    <h2 id="modules-title">共用模块</h2>
+    <div class="modules" id="modules"></div>
+    <noscript><p>启用 JavaScript 后查看模块和对应文件。</p></noscript>
+  </section>
+</main>
+<script type="application/json" id="module-data">
+{
+  "framework_version": "0.10.0",
+  "modules": [
+    {
+      "id": "environment",
+      "title": "本机【工具】配置",
+      "description": "你授权后，检测本机可用【工具】、Skill 和模型，并将配置保存在本机。",
+      "directory": "modules/environment",
+      "entrypoint": "modules/environment/environment_profile.py",
+      "references": [
+        "modules/environment/local-environment.md"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "title": "【子 Skill】 生成",
+      "description": "新建项目时，根据已确认的目标、范围和初始工作生成项目入口及现有派生文件。",
+      "directory": "modules/bootstrap",
+      "entrypoint": "modules/bootstrap/init_project.py",
+      "references": [
+        "modules/bootstrap/bootstrap.md"
+      ]
+    },
+    {
+      "id": "validation",
+      "title": "项目结构校验",
+      "description": "检查项目身份、版本、【正式记录】和现有派生文件。用于新项目或提交前检查。",
+      "directory": "modules/validation",
+      "entrypoint": "modules/validation/validate_project.py",
+      "references": [
+        "references/data-model.md"
+      ]
+    },
+    {
+      "id": "handoff",
+      "title": "按需工作交接",
+      "description": "用户明确要求且接收方不能共享工作目录时，预览并打包待交接探索成果；接收后另行审阅。",
+      "directory": "modules/handoff",
+      "entrypoint": "modules/handoff/handoff.py",
+      "references": [
+        "modules/handoff/explore-and-package.md",
+        "modules/handoff/integrate.md",
+        "modules/handoff/handoff-schema.json"
+      ]
+    }
+  ]
+}
+</script>
+<script>
+"use strict";
+const guide = JSON.parse(document.getElementById("module-data").textContent);
+document.getElementById("version").textContent = "v" + guide.framework_version;
+function text(tag, value) {
+  const item = document.createElement(tag);
+  item.textContent = value;
+  return item;
+}
+const modules = document.getElementById("modules");
+for (const module of guide.modules) {
+  const card = document.createElement("article");
+  card.append(text("h3", module.title), text("p", module.description), text("code", module.directory + "/"));
+  const files = document.createElement("ul");
+  for (const path of [...module.references, module.entrypoint]) {
+    const link = text("a", path.split("/").pop());
+    link.href = "../" + path.split("/").map(encodeURIComponent).join("/");
+    const file = document.createElement("li");
+    file.append(link);
+    files.append(file);
+  }
+  card.append(files);
+  modules.append(card);
+}
+</script>
+</body>
+</html>

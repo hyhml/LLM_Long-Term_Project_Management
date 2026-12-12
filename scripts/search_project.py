@@ -84,13 +84,47 @@ def search(skill_root: Path, query: str) -> dict:
     }
 
 
+def compact_result(result, limit=10, offset=0):
+    """Preserve coverage claims, with bounded hit lists and counted ID inventories."""
+    if limit < 1 or offset < 0:
+        raise ValueError("limit must be positive and offset must be nonnegative")
+    result = json.loads(json.dumps(result))
+    coverage = result.get('coverage', {})
+    for scope in coverage.get('searched', []):
+        for key in ('record_ids', 'source_ids'):
+            if key in scope:
+                scope[key.removesuffix('_ids') + '_count'] = len(scope.pop(key))
+    if 'metadata_source_ids' in coverage:
+        coverage['metadata_source_count'] = len(coverage.pop('metadata_source_ids'))
+    for key in ('results', 'matches'):
+        if key in result and isinstance(result[key], list):
+            items = result[key]
+            result[key] = items[offset:offset + limit]
+            result['pagination'] = {'total': len(items), 'offset': offset,
+                                    'next_offset': offset + limit if offset + limit < len(items) else None}
+    result['detail_hint'] = 'Omit --compact for the original complete result and coverage ID lists.'
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-skill", required=True, type=Path)
     parser.add_argument("--query", required=True)
+    parser.add_argument("--scope", choices=("formal", "materials"), default="formal")
+    parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
     try:
-        result = search(args.project_skill.expanduser().resolve(), args.query)
+        root = args.project_skill.expanduser().resolve()
+        if args.scope == "materials":
+            from research_catalog import search_materials
+            binding = require_binding(root, write=False)
+            result = {**search_materials(root, args.query), "binding_status": binding["status"]}
+        else:
+            result = search(root, args.query)
+        if args.compact:
+            result = compact_result(result, args.limit, args.offset)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1
