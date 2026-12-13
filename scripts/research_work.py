@@ -9,6 +9,8 @@ import re
 import uuid
 from pathlib import Path
 
+from platform_support import portable_name
+
 TREE_SCHEMA = "ltpm-research-content-tree/v1"
 REPORT_SCHEMA = "ltpm-research-report/v1"
 REPORT_DIR = "records/materials/reports"
@@ -16,7 +18,7 @@ SAFE_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}")
 
 
 def is_safe_id(value):
-    return isinstance(value, str) and SAFE_ID.fullmatch(value) is not None
+    return isinstance(value, str) and SAFE_ID.fullmatch(value) is not None and portable_name(value)
 
 
 def safe_id(value):
@@ -55,6 +57,9 @@ def check_task_identity(task, project_id):
     if not isinstance(ref, dict) or ref.get("project_id") != project_id:
         raise ValueError("assignment belongs to a different project")
     task_id_for_workspace(ref.get("task_id"))
+    if "package_id" in ref and not all(isinstance(ref.get(k), str) and re.fullmatch("[0-9a-f]{64}", ref[k])
+                                       for k in ("package_id", "context_sha256")):
+        raise ValueError("invalid assignment identity")
     if "task_uid" in ref and check_task_uid(ref["task_uid"]) == task.get("task_uid"):
         raise ValueError("a local execution and its assignment must have distinct task_uid values")
 
@@ -131,6 +136,17 @@ def write_new(root, relative, body):
     return path
 
 
+def delegation_context(root, task, *, require_match=True):
+    ref = task.get("assignment", {})
+    if "package_id" not in ref:
+        return None
+    from research_tree_package import assignment_context
+    context = assignment_context(root, ref["package_id"], require_match=require_match)
+    if context["assignment"] != ref:
+        raise ValueError("task assignment differs from the received package")
+    return context
+
+
 def start_task(root, task_id):
     task_id = task_id_for_workspace(task_id)
     state = json.loads((root / "state/project.json").read_text(encoding="utf-8"))
@@ -147,6 +163,13 @@ def start_task(root, task_id):
     nodes = ", ".join(ref["node_id"] for ref in task["content"].get("research_tree_refs", []))
     contract = state["current_focus"].get("task_contract") if state["current_focus"].get("active_task_id") == task_id else None
     body = f"# {title}\n\nTask: {task_id}\nProject revision: {state['revision']}\nResearch nodes: {nodes}\n"
+    context = delegation_context(root, task)
+    if context:
+        if contract and contract != context["contract"]:
+            raise ValueError("local and assigned contracts differ; review the full task before execution")
+        contract = context["contract"]
+        body += "\nOriginal task: " + context["task_id"] + "\n" + context.get("brief", "")
+        body += "\nReceived inputs (relative to project skill):\n" + "\n".join(context["inputs"]) + "\n"
     if contract:
         body += "\nConfirmed task contract\n\n```json\n" + json.dumps(contract, ensure_ascii=False, indent=2) + "\n```\n"
     else:
@@ -203,7 +226,7 @@ def stage_report(root, args):
             raise ValueError("received report belongs to a different project")
         source = f"{folder}/report.md"
         task_data = read_json(regular_file(root, f"{folder}/task.json"))
-        fields = ("task_id", "task_uid", "assigned_from", "assigned_from_uid")
+        fields = ("task_id", "task_uid", "assigned_from", "assigned_from_uid", "assignment_package", "context_sha256")
         origin = {key: receipt[key] for key in fields if key in receipt}
         if origin != {key: task_data[key] for key in fields if key in task_data}:
             raise ValueError("returned task identity differs from the received task")

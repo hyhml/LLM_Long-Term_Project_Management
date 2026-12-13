@@ -14,6 +14,8 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from platform_support import publish_new
+
 
 FORMAT = "ltpm-framework-feedback"
 SCHEMA = "ltpm-framework-feedback/v1"
@@ -336,7 +338,7 @@ def export_package(args: argparse.Namespace) -> dict:
                     archive.writestr(name, value)
                 else:
                     archive.write(value, arcname=name)
-        temporary_path.replace(output)
+        publish_new(temporary_path, output)
     finally:
         if temporary_path.exists():
             temporary_path.unlink()

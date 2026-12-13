@@ -322,6 +322,7 @@ def validate(
     record_ids: set[str] = set()
     task_ids: set[str] = set()
     task_uids: set[str] = set()
+    assignments: set[str] = set()
     tree_records: list[dict] = []
     for record in records:
         if not isinstance(record, dict):
@@ -345,6 +346,11 @@ def validate(
             task_ids.add(record_id)
             try:
                 check_task_identity(record, project_id)
+                assignment_key = record.get("assignment", {}).get("package_id")
+                if assignment_key:
+                    if assignment_key in assignments:
+                        errors.append(f"duplicate received assignment for {record_id}")
+                    assignments.add(assignment_key)
                 if "task_uid" in record:
                     if record["task_uid"] in task_uids:
                         errors.append(f"duplicate task_uid for {record_id}")

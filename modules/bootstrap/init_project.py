@@ -16,6 +16,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 from project_binding import inspect_project, make_instance
+from platform_support import portable_name
 from render_project_views import render as render_project_views
 from research_work import new_task_uid, task_id_for_workspace
 
@@ -36,7 +37,7 @@ def render(source: Path, destination: Path, replacements: dict[str, str]) -> Non
     if "@@" in text:
         raise ValueError(f"unresolved template token in {source}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(text, encoding="utf-8")
+    destination.write_text(text, encoding="utf-8", newline="\n")
 
 
 def parse_args() -> argparse.Namespace:
@@ -84,8 +85,8 @@ def initialize(args: argparse.Namespace, *, project_id: str | None = None) -> di
     root = args.project_root.expanduser().resolve()
     if not root.is_dir():
         raise SystemExit(f"project root is not a directory: {root}")
-    if not SKILL_RE.fullmatch(args.skill_name) or len(args.skill_name) > 63:
-        raise SystemExit("skill name must be <=63 chars of lowercase letters, digits, and single hyphens")
+    if not portable_name(args.skill_name) or not SKILL_RE.fullmatch(args.skill_name) or len(args.skill_name) > 63:
+        raise SystemExit("skill name must be portable and <=63 chars of lowercase letters, digits, and single hyphens")
     if not args.project_name.strip() or "\n" in args.project_name:
         raise SystemExit("project name must be a non-empty single line")
 

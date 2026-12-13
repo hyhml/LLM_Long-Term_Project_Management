@@ -1,10 +1,10 @@
 """Prepare user-requested discussion reviews and stage accepted findings."""
 from __future__ import annotations
 
-import fcntl
 import json
 from pathlib import Path
 
+from platform_support import exclusive_lock
 from research_catalog import REVIEW_SCHEMA, build_catalog, digest_file, digest_object, load, tree_record
 from research_work import safe_id, regular_file, write_new
 
@@ -21,8 +21,7 @@ def register_discussion(root, discussion_id, nodes=(), title=None):
         raise ValueError("discussion references unknown research nodes")
     path = regular_file(root, f"work/discussions/{discussion_id}.md")
     index_path = root / "work/discussions/index.json"
-    with (path.parent / ".index.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(path.parent / ".index.lock"):
         index = load(index_path) if index_path.exists() else {"project_id": project["project_id"], "entries": {}}
         if index.get("project_id") != project["project_id"] or not isinstance(index.get("entries"), dict):
             raise ValueError("invalid discussion index or project identity")

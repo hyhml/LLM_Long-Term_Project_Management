@@ -1,0 +1,15 @@
+#!/bin/sh
+# Keep the caller's working directory for relative project and package paths.
+set -eu
+base=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
+cached=
+if [ -r "$base/private/python-posix.txt" ]; then
+    IFS= read -r cached < "$base/private/python-posix.txt" || cached=
+fi
+for py in "$cached" python3 python; do
+    if [ -n "$py" ] && "$py" -I -B -c 'import sys; sys.exit(sys.version_info < (3,10))' 2>/dev/null; then
+        exec "$py" -I -B -X utf8 "$base/scripts/launch.py" "$@"
+    fi
+done
+echo 'LTPM requires Python 3.10 or newer. Check python3 or python on PATH.' >&2
+exit 1

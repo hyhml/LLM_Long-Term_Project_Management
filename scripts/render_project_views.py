@@ -9,6 +9,7 @@ import tempfile
 import sys
 from pathlib import Path
 
+from platform_support import replace_file
 from project_binding import require_binding
 from research_work import TREE_SCHEMA, report_path, reports
 
@@ -436,7 +437,7 @@ def write_atomic(path: Path, text: str) -> None:
         temporary.write(text)
         temporary_path = Path(temporary.name)
     try:
-        temporary_path.replace(path)
+        replace_file(temporary_path, path)
     finally:
         if temporary_path.exists():
             temporary_path.unlink()

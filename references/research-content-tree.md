@@ -111,11 +111,38 @@ python scripts/research_tree_package.py restore project-tree.zip --destination E
 
 The preview names the project and revision, report titles, and references whose sources will need locating. Report bodies and citations travel with the tree. Source bodies, working files and the old task board stay at the sender. The receiving device needs a compatible installed total skill. Restore reconstructs the same project identity and starts an empty local task board. In a round trip, A maintains the authoritative tree and B completes the delegated research task in its own restored workspace. To inspect a package for an existing same-identity project, use `compare PACKAGE --project-skill CHILD`. Use the separate 【任务打包】 workflow below to return a completed result. Existing `.ltresearch` packages remain readable.
 
+## 【任务打包】 Send one agreed task from A to B
+
+Both devices use a compatible manager (0.11.0+ for dispatch). Restore the approved tree ZIP once in an empty project directory if B lacks the same research context. The task ZIP references that context and carries one full assignment. Never infer project scope from a task ZIP alone. For each example substitute `.\run.cmd` in PowerShell for `sh ./run` in WSL, working from the manager directory and using absolute paths for external files.
+
+```bash
+sh ./run research_tree_package preview-task --project-skill CHILD_A --task task-x --stage assignment --contract CONTRACT.json --source INPUT --output assignment.zip
+sh ./run research_tree_package export-task --project-skill CHILD_A --task task-x --stage assignment --contract CONTRACT.json --source INPUT --output assignment.zip --approved-preview-sha256 DIGEST
+```
+
+A selects a confirmed pending or active task. Reuse its current contract when available, otherwise supply the agreed full ltpm-task-contract/v1 JSON via `--contract`. Check the entire task record, optional task.md, background, dependencies and inputs. Explicitly select individual files with repeated `--source`. Review the preview with the user before exporting. A change requires a new preview. Transfer the ZIP manually.
+
+```bash
+sh ./run research_tree_package receive-task assignment.zip --project-skill CHILD_B
+sh ./run project_transaction prepare --project-skill CHILD_B --operation-id accept-x
+sh ./run research_tree_package stage-assignment --project-skill CHILD_B --operation accept-x --received RECEIVED_ASSIGNMENT --task local-x
+sh ./run project_transaction preview --project-skill CHILD_B --operation-id accept-x
+```
+
+The receipt key `received_assignment` identifies an immutable copy under `work/received-assignments/`. Receipt alone adds no accepted task. Compare the same project, objective, approved tree and archived reports, allowing local boards and revision numbers to differ. On `needs-review`, preserve the receipt, review the differences and obtain a matching tree or fresh assignment before staging. Never overwrite a working project. Staging verifies inputs and proposes a new local number. Review the task and board changes with the user using the [commit protocol](commit.md). Only a confirmed local task gets a new UID.
+
+```bash
+sh ./run read_context task --project-skill CHILD_B --id local-x
+sh ./run research_work --project-skill CHILD_B start-task local-x
+```
+
+Read the entire contract, brief, instructions, relevant judgments and dependencies, and open the full required reports and inputs listed in `task.delegation`. Resolve conflicts or missing information before execution. Keep received files unchanged and work on copies under the local task folder. Separate machines may execute the same assignment in parallel.
+
 ## 【任务打包】 Return task X from B to A
 
 Task X can come from either device:
 
-- **Assigned by A.** Use `read_context.py task --project-skill CHILD_A --id A_TASK_ID`. Include the returned `assignment_ref` in the agreed brief with scope, acceptance conditions and node references. Keep the tree ZIP unchanged. Copy that reference into the top-level `assignment` field of B's local execution record at confirmation. B gets its own number and UID. Preview and export automatically include A's reference. For an existing execution without a saved reference, supply `--assigned-from A_TASK_ID --assigned-from-uid A_TASK_UID` from the brief on both calls. Never invent a missing UID.
+- **Assigned by A.** For a staged assignment use the local task ID directly. The original reference travels automatically. For a legacy manual delegation use `read_context.py task --project-skill CHILD_A --id A_TASK_ID`. Include the returned `assignment_ref` in the agreed brief with scope, acceptance conditions and node references. Keep the tree ZIP unchanged. Copy that reference into the top-level `assignment` field of B's local execution record at confirmation. B gets its own number and UID. Preview and export automatically include A's reference. For an existing execution without a saved reference, supply `--assigned-from A_TASK_ID --assigned-from-uid A_TASK_UID` from the brief on both calls. Never invent a missing UID.
 - **Proposed on B.** Confirm B's task and scope locally. Omit the assignment and its flags, even if the short number matches one on A.
 
 B puts the completed Markdown report at the task's `report.md`. List the exact original materials the user agrees to transfer with repeated `--source` arguments. Put source citations or filenames in the report so they can be matched to the files under `sources/`.
@@ -131,6 +158,6 @@ python scripts/research_tree_package.py export-task --project-skill CHILD_B --ta
 python scripts/research_tree_package.py receive-task task-X.zip --project-skill CHILD_A
 ```
 
-Receiving verifies the ZIP and saves it under `work/returned-tasks/`. Use `assignment_status` for the decision. An `independent` result has no A task link. A `matched` return identifies A's original task by project, number and UID. Only this match checks A's candidate tools for that assignment. Old number-only references report `needs-review`. Preserve the attribution and review it with the user before associating any local work. The legacy `assignment_found` flag alone cannot verify identity. A `mismatch` remains pending until the sender corrects the assignment.
+If context_status is needs-review, compare changes with the sender before proposing archival. Receiving verifies the ZIP and saves it under `work/returned-tasks/`. Use `assignment_status` for the decision. An `independent` result has no A task link. A `matched` return identifies A's original task by project, number and UID. Only this match checks A's candidate tools for that assignment. Old number-only references report `needs-review`. Preserve the attribution and review it with the user before associating any local work. The legacy `assignment_found` flag alone cannot verify identity. A `mismatch` remains pending until the sender corrects the assignment.
 
 Review the report, its materials and proposed node links against A's current tree. After agreement, use `stage-report --returned-task ID` with the ID from `receive-task`. The program rechecks identity before staging. Independently proposed reports need no matching A task. Task status and tree edits still require separate user decisions. Keep source originals in the local returned-task directory and preserve their citations in the report.

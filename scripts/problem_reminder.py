@@ -7,13 +7,14 @@ import json
 import os
 from pathlib import Path
 import tempfile
-import fcntl
+
+from platform_support import exclusive_lock, replace_file
 
 DEFAULT_STORE = Path(__file__).resolve().parent.parent / 'private/problem-reminder/issues.json'
 
 
 def load(path):
-    data = json.loads(path.read_text()) if path.exists() else {'schema': 1, 'issues': {}}
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {'schema': 1, 'issues': {}}
     if not isinstance(data, dict) or data.get('schema') != 1 or not isinstance(data.get('issues'), dict):
         raise ValueError('问题库格式或版本不支持，不会覆盖')
     for key, issue in data['issues'].items():
@@ -48,8 +49,7 @@ def registry(path, write=False):
         yield load(path)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.with_suffix('.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(path.with_suffix('.lock')):
         data = load(path)
         yield data
         temp = None
@@ -61,7 +61,7 @@ def registry(path, write=False):
                 output.write('\n')
                 output.flush()
                 os.fsync(output.fileno())
-            os.replace(temp, path)
+            replace_file(temp, path)
         finally:
             if temp and os.path.exists(temp):
                 os.unlink(temp)

@@ -6,7 +6,16 @@
 
 ## 安装
 
-将仓库克隆或链接到 Codex 的用户 skill 目录，并确保目录名与 skill 名一致：
+Windows 和 WSL 共用一个发行包，使用已有的 Python 3.10 或更高版本。每台设备只需安装一次【总 Skill】。把 ZIP 内容解压到下表的目录，确保 `SKILL.md` 直接位于该目录下。在该目录运行右栏命令可验证启动。
+
+| 系统 | 【总 Skill】目录 | 只读验证 |
+|---|---|---|
+| Windows PowerShell | `$HOME\.agents\skills\long-term-project-manager` | `.\run.cmd read_context rules` |
+| WSL | `$HOME/.agents/skills/long-term-project-manager` | `sh ./run read_context rules` |
+
+后续让 Codex 按系统选择入口，两个入口使用相同命令和参数。首次授权检测后会在本机保存解释器路径。每台设备使用自己的项目工作目录，仅传递选定的 ZIP。不要把本机 `private/` 复制到另一台设备。
+
+也可用 Git 安装
 
 ```bash
 git clone --depth 1 --single-branch --branch main \
@@ -34,7 +43,7 @@ $long-term-project-manager 初始化这个项目
 2. 探索对话只执行一个已确认任务，未确认内容留在 `work/`，不修改正式状态或派生视图。
 3. 日常工作从同一个【任务区】直接审阅报告，整理对话逐项提出变更；更换对话不要求先打包。
 4. 用户逐项接受、修改、拒绝或暂缓后，通过不可发现的候选数据副本提交一次 revision 并生成回执；旧版本遗留的已提交完整候选只会在预览和批准后清理。
-5. 跨设备时按需使用【打包】传递研究树和报告，或【任务打包】回传成果与指定原始材料。旧 `.llmpack` 用于用户明确要求、且接收方不能共享工作目录的待完成工作交接；预览批准后创建，接收后另行审阅。
+5. 跨设备时按需使用【打包】传递研究树和报告，再按需要用【任务打包】委派单项工作或回传成果与指定【原始材料】。详见[跨设备工作流程](references/research-content-tree.md)。旧 `.llmpack` 用于用户明确要求、且接收方不能共享工作目录的待完成工作交接；预览批准后创建，接收后另行审阅。
 
 项目检索始终报告已搜索和未搜索的授权范围。空结果只表示在当前覆盖范围内未找到，不代表项目中不存在。
 
@@ -57,6 +66,6 @@ skill 会把分类作为持续控制：对每个实质工作项判断框架层�
 
 公式和本地文件引用统一遵循 [Markdown 文档写作规范](references/markdown-writing.md)。子 skill 直接调用总 skill 的 `scripts/md_math.py` 和 `scripts/md_links.py`；默认只检查，显式 `--fix` 才改写。格式检查不代表阅读器显示或点击已经验证。
 
-用户明确授权本地留存问题摘要后，可使用 [三次失败复查提醒](references/problem-reminder.md) 的 `submit`、`record`、`list`、`show` 命令。同验收条件和环境连续三次失败时先复查原因，再选择下一步；不自动监听聊天或要求制造新工具。该脚本当前需要Linux/WSL的文件锁。
+用户明确授权本地留存问题摘要后，可使用 [三次失败复查提醒](references/problem-reminder.md) 的 `submit`、`record`、`list`、`show` 命令。同验收条件和环境连续三次失败时先复查原因，再选择下一步；不自动监听聊天或要求制造新工具。该脚本与项目提交共用跨平台文件锁。
 
 问题库只在本机 `private/problem-reminder/` 按需创建，不是项目正式状态；安装包和GitHub用户版均不携带真实记录或私有机器资料。既有项目入口协议和数据schema保持兼容。

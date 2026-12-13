@@ -81,6 +81,8 @@ def build_catalog(root, *, include_text=False, include_project_text=True, materi
         "id": key, "title": record["title"], "path": report_path(key),
         "nodes": record["content"]["nodes"], "source_refs": record["content"].get("source_refs", []),
         "sha256": record["content"]["sha256"],
+        "returned_task": (record["content"]["origin"].get("returned_task")
+                          if isinstance(record["content"].get("origin"), dict) else None),
     } for key, record in archive.items()]
     source_items = []
     coverage = {"searched": [], "not_searched": []}

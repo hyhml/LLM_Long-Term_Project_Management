@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from contextlib import contextmanager, nullcontext
-import fcntl
 import re
+
+from platform_support import exclusive_lock
 
 NOTICES_PATH = "references/child-updates.json"
 PENDING_REFRESH = "packages/archive/framework-upgrades/.pending.json"
@@ -29,8 +30,7 @@ def update_lock(root):
     path = root.parent / f".{root.name}.framework-update.lock"
     if path.is_symlink():
         raise ValueError("framework update lock must be a regular file")
-    with path.open("a") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+    with exclusive_lock(path):
         yield
 
 
@@ -65,7 +65,7 @@ def tracking(metadata):
     return value
 
 
-def load_notices(current, applied):
+def load_notices(current, applied, pending_versions=()):
     from project_binding import framework_root, load_object
     document = load_object(framework_root() / NOTICES_PATH)
     if document.get("schema") != "ltpm-child-updates/v1":
@@ -89,10 +89,16 @@ def load_notices(current, applied):
             raise ValueError("unsupported child update action")
     if current not in versions:
         raise ValueError(f"child update notice for installed version {current} is missing")
-    return sorted(
-        [entry for entry in entries if version_key(applied) < version_key(entry["version"]) <= version_key(current)],
-        key=lambda entry: version_key(entry["version"]),
-    )
+    selected = [entry for entry in entries
+                if version_key(applied) < version_key(entry["version"]) <= version_key(current)]
+    if "-" not in current and "-" not in applied:
+        # A direct stable upgrade needs one copy of an identical prerelease notice.
+        by_version = {entry["version"]: entry for entry in selected}
+        for version, entry in by_version.items():
+            stable, suffix, _ = version.partition("-")
+            if suffix and version not in pending_versions and by_version.get(stable) == dict(entry, version=stable):
+                selected.remove(entry)
+    return sorted(selected, key=lambda entry: version_key(entry["version"]))
 
 
 def check_updates(root, *, read_only=False):
@@ -118,8 +124,8 @@ def check_updates(root, *, read_only=False):
         # A shared-only release needs no approval. Revisit older notices only
         # while a prior refresh or migration is unresolved.
         start = state["last_applied_version"] if state["pending_updates"] else state["last_checked_version"]
-        notices = load_notices(current, start)
         old = {item["version"]: item for item in state["pending_updates"]}
+        notices = load_notices(current, start, old)
         pending = [{
             **entry, "decision": old.get(entry["version"], {}).get("decision", "pending"),
         } for entry in notices if entry["action"] != "review"]

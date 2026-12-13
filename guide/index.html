@@ -38,6 +38,17 @@
     <h2 id="start-title">开始使用</h2>
     <p>在 Codex 中调用 <code>$long-term-project-manager</code> 初始化项目。后续开新对话时，调用该项目自己的【子 Skill】。<a href="../README.md">安装与工作流程</a></p>
   </section>
+  <section aria-labelledby="transfer-title">
+    <h2 id="transfer-title">从本机到机房</h2>
+    <p>各设备安装同一份【总 Skill】，使用已有的 Python 3.10 或更高版本。Windows 使用 <code>run.cmd</code>，WSL 使用 <code>sh ./run</code>。本机日常工作直接在【任务区】完成。</p>
+    <ol>
+      <li>首次在机房接续时，从本机【打包】传递已确认的【研究树】和【研究报告】，在空目录恢复项目。</li>
+      <li>本机有待执行的【任务】时，用【任务打包】发送完整约定、说明与选定输入。机房也可直接提出新【任务】。</li>
+      <li>核对研究背景，确认当地待办。AI 读全相关研究、约定和输入后再工作。多台设备可分别执行。</li>
+      <li>完成后用【任务打包】回传报告和选定的【原始材料】。本机在项目页查看各份回传，审阅后【归档】，另行决定【任务】完成和【研究树】修改。</li>
+    </ol>
+    <a href="../references/research-content-tree.md">查看操作与文件流转</a>
+  </section>
   <section aria-labelledby="modules-title">
     <h2 id="modules-title">共用模块</h2>
     <div class="modules" id="modules"></div>
@@ -46,12 +57,12 @@
 </main>
 <script type="application/json" id="module-data">
 {
-  "framework_version": "0.10.0",
+  "framework_version": "0.11.0",
   "modules": [
     {
       "id": "environment",
       "title": "本机【工具】配置",
-      "description": "你授权后，检测本机可用【工具】、Skill 和模型，并将配置保存在本机。",
+      "description": "Windows 和 WSL 使用同一套程序。你授权后，记录本机 Python 路径、可用【工具】、Skill 和模型。",
       "directory": "modules/environment",
       "entrypoint": "modules/environment/environment_profile.py",
       "references": [

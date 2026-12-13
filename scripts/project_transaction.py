@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import os
@@ -15,6 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from platform_support import exclusive_lock, replace_file
 from project_binding import require_binding
 from research_work import TREE_SCHEMA, content_is, new_task_uid, regular_file, report_path, reports
 from render_project_views import render as render_project_views
@@ -63,7 +63,7 @@ def write_atomic(path: Path, data: bytes) -> None:
         temporary.write(data)
         temporary_path = Path(temporary.name)
     try:
-        temporary_path.replace(path)
+        replace_file(temporary_path, path)
     finally:
         if temporary_path.exists():
             temporary_path.unlink()
@@ -206,7 +206,7 @@ def cleanup_preview(skill_root: Path) -> dict:
                 reason = "transaction-is-not-committed"
             elif plan.get("retained_for_review"):
                 reason = "contains-retained-proposals"
-            elif plan.get("receipt") != expected_receipt.as_posix():
+            elif plan.get("receipt") not in (expected_receipt.as_posix(), expected_receipt.as_posix().replace("/", "\\")):
                 reason = "plan-receipt-path-mismatch"
             else:
                 receipt = read_json(skill_root / expected_receipt)
@@ -361,8 +361,7 @@ def commit(skill_root: Path, operation_id: str, decisions_path: Path) -> dict:
     require_binding(skill_root, write=True)
     lock_path = skill_root / "work/transactions/.commit.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(lock_path):
         return commit_locked(skill_root, operation_id, decisions_path)
 
 
@@ -501,7 +500,14 @@ def publish_selected(skill_root, binding, root, plan, receipt_path, candidate,
     draft_store = read_json(candidate / "records/store.json")
     prior_uids = {r["id"]: r.get("task_uid") for r in live_store["records"] if r["kind"] == "task"}
     prior_tasks = frozenset(prior_uids)
+    assignments = {r["id"]: r.get("assignment") for r in live_store["records"] if r["kind"] == "task"}
     for record in draft_store["records"]:
+        if record.get("kind") == "task" and record.get("assignment") != assignments.get(record.get("id")):
+            from research_work import delegation_context
+            if (assignments.get(record.get("id")) or {}).get("package_id"):
+                raise TransactionError("accepted assignment identity cannot be replaced")
+            if isinstance(record.get("assignment"), dict) and record["assignment"].get("package_id"):
+                delegation_context(skill_root, record)
         if record.get("kind") == "task" and record.get("id") in prior_uids:
             if record.get("task_uid") != prior_uids[record["id"]]:
                 raise TransactionError(f"existing task_uid cannot change: {record['id']}")
@@ -576,7 +582,7 @@ def publish_selected(skill_root, binding, root, plan, receipt_path, candidate,
         "committed_at": now(),
         "decisions": decisions,
         "preview_sha256": token,
-        "review_file": str(audit.relative_to(skill_root)),
+        "review_file": audit.relative_to(skill_root).as_posix(),
         "files": [
             {"path": relative, "sha256": sha256(new_bytes[relative])}
             for relative in publish_files
@@ -606,7 +612,7 @@ def publish_selected(skill_root, binding, root, plan, receipt_path, candidate,
         raise
     plan["status"] = "committed"
     plan["new_revision"] = next_revision
-    plan["receipt"] = str(receipt_path.relative_to(skill_root))
+    plan["receipt"] = receipt_path.relative_to(skill_root).as_posix()
     write_atomic(root / "plan.json", encoded(plan))
     try:
         if plan["retained_for_review"]:

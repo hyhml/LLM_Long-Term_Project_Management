@@ -2,6 +2,10 @@
 
 The profile is machine-local framework state, not project state. Its path is `private/local-environment.json` relative to this framework skill.
 
+## Native startup
+
+One installation per environment uses the same runtime files. Use PowerShell `& "<manager>\run.cmd" environment_profile initialize --approved` or WSL `sh "<manager>/run" environment_profile initialize --approved` only after the approval below. Ordinary startup probes the saved executable, then py -3 / python / python3 on Windows or python3 / python on WSL. This does not initialize the profile. Scripts run with Python 3.10+ and UTF-8. An approved profile save also stores a machine-only interpreter hint in private/python-nt.txt or private/python-posix.txt. Keep both hints private. An unavailable interpreter falls back to discovery without rewriting the profile.
+
 ## First run
 
 Explain that the purpose is to select tools the skill can use. State that the bounded scan checks minimal platform compatibility, known command availability, installed skill names, and locally discoverable model names; it does not read credentials, arbitrary file contents, unrelated paths, or perform a broad hardware inventory.

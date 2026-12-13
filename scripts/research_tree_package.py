@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Preview, export, verify and restore a portable research tree."""
+"""Transfer accepted research, task assignments and task results between devices."""
 from __future__ import annotations
 
 import argparse
 import json
-import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -14,8 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from modules.bootstrap.init_project import SKILL_RE, discovery_result, initialize
 from modules.handoff.handoff import (
-    MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES, canonical_json, read_verified_payload, sha256_bytes,
+    MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES, canonical_json, read_verified_payload, sha256_bytes, sha256_file,
 )
+from platform_support import publish_new, portable_name
 from project_binding import require_binding
 from project_transaction import empty_index, encoded, write_atomic
 from render_project_views import load_object, render
@@ -23,7 +24,7 @@ from research_work import (
     assignment_status, check_task_identity, check_transfer_identity,
     TREE_SCHEMA, content_is, regular_file, report_digest, report_path, reports, task_id_for_workspace, write_new,
 )
-from modules.validation.validate_project import validate, validate_research_tree
+from modules.validation.validate_project import validate, validate_research_tree, validate_task_contract
 
 FORMAT = "ltpm-research-tree"
 SCHEMA = 1
@@ -47,7 +48,7 @@ def inventory(payload):
     return entries
 
 
-def snapshot(root):
+def snapshot(root, *, include_bodies=True):
     binding = require_binding(root, write=False)
     errors = validate(root, allow_legacy=True, existing_task_ids=None)
     if errors:
@@ -92,8 +93,10 @@ def snapshot(root):
                                      "doi", "url", "citation") if key in source}
         for source in sources["sources"] if source["source_id"] in cited
     ]
-    payload = {TREE_MEMBER: canonical_json(data)}
-    for report_id in archive:
+    # Local comparison needs report identities and verified digests, not a second
+    # in-memory copy of all Markdown bodies. Validation above checks stored files.
+    payload = {TREE_MEMBER: canonical_json(data)} if include_bodies else {}
+    for report_id in (archive if include_bodies else ()):
         path = report_path(report_id)
         source = regular_file(root, path)
         if source.stat().st_size > MAX_ENTRY_BYTES:
@@ -108,7 +111,7 @@ def snapshot(root):
 
 
 def check_output(output, suffixes):
-    if output.suffix.lower() not in suffixes or output.exists() or not output.parent.is_dir():
+    if not portable_name(output.name) or output.suffix.lower() not in suffixes or output.exists() or not output.parent.is_dir():
         raise ValueError("choose a new ZIP file in an existing directory")
 
 
@@ -145,7 +148,7 @@ def publish_zip(output, approval, preview, manifest, payload, verification):
             for name, body in sorted(payload.items()):
                 archive.writestr(name, body)
         verification(path)
-        os.link(path, output)
+        publish_new(path, output)
     return {
         "exported": str(output), "format": manifest["format"], "project_id": manifest["project_id"],
         "revision": manifest["revision"],
@@ -153,14 +156,132 @@ def publish_zip(output, approval, preview, manifest, payload, verification):
 
 
 def source_member(name):
-    if not isinstance(name, str) or not name or name in {".", ".."} or name[-1] in ". " or any(
-        char in '/\\:*?"<>|' or ord(char) < 32 for char in name
-    ):
+    if not portable_name(name):
         raise ValueError(f"invalid portable source filename: {name!r}")
     return "sources/" + name
 
 
-def task_export_plan(root, output, task_id, sources, assigned_from=None, assigned_from_uid=None):
+def context_for(root):
+    """Compare portable research, not device-local task board revisions or file paths."""
+    data, _ = snapshot(root, include_bodies=False)
+    shared = {key: data[key] for key in ("project_id", "objective", "tree", "reports")}
+    return data, sha256_bytes(canonical_json(shared))
+
+
+def assignment_data(root, task, data, contract_file):
+    from read_context import read_context
+    context = read_context(root, "task", task["id"])["task"]
+    if not context["scheduling"] or context["scheduling"]["status"] not in ("pending", "active"):
+        raise ValueError("only pending or active tasks can be assigned")
+    contract = context["contract"]
+    if contract_file:
+        supplied = load_object(contract_file)
+        if contract is not None and supplied != contract:
+            raise ValueError("task contract differs from the confirmed contract")
+        contract = supplied
+    if not contract:
+        raise ValueError("provide --contract with the agreed full task contract before dispatch")
+    errors = validate_task_contract(contract)
+    if errors:
+        raise ValueError("; ".join(errors))
+    tree, digest = context_for(root)
+    data.update(stage="assignment", contract=contract, task_content=task["content"],
+                tree_id=tree["tree"]["id"], context_sha256=digest,
+                priority=context["scheduling"]["priority"])
+    note = f"work/explorations/{task['id']}/task.md"
+    if (root / note).exists():
+        data["brief"] = regular_file(root, note).read_text(encoding="utf-8")
+
+
+def check_assignment(data):
+    if (data.get("stage") != "assignment" or not isinstance(data.get("contract"), dict)
+            or validate_task_contract(data["contract"])):
+        raise ValueError("missing or invalid assignment contract")
+    if (not isinstance(data.get("task_content"), dict)
+            or not isinstance(data.get("brief", ""), str)
+            or not isinstance(data.get("tree_id"), str)
+            or not re.fullmatch("[0-9a-f]{64}", str(data.get("context_sha256", "")))
+            or data.get("priority") not in ("high", "low")
+            or "assigned_from" in data or "assignment_package" in data):
+        raise ValueError("invalid task assignment")
+
+
+def assignment_ref(manifest, data, key):
+    return {"project_id": manifest["project_id"], "task_id": data["task_id"],
+            **({"task_uid": data["task_uid"]} if "task_uid" in data else {}),
+            "package_id": key, "context_sha256": data["context_sha256"]}
+
+
+def assignment_context(root, key, *, require_match=True):
+    """Re-check the received content before staging, starting or resuming work."""
+    if not isinstance(key, str) or not re.fullmatch("[0-9a-f]{64}", key):
+        raise ValueError("invalid assignment package ID")
+    folder = f"work/received-assignments/{key}"
+    manifest = load_object(regular_file(root, f"{folder}/manifest.json"))
+    if sha256_bytes(canonical_json(manifest)) != key:
+        raise ValueError("assignment manifest changed")
+    if (manifest.get("format") != TASK_FORMAT or manifest.get("schema_version") != SCHEMA
+            or sum(e["path"] == TASK_MEMBER for e in manifest["entries"]) != 1):
+        raise ValueError("invalid received task manifest")
+    inputs = []
+    for entry in manifest["entries"]:
+        name = entry["path"]
+        if name != TASK_MEMBER:
+            if name != source_member(name.removeprefix("sources/")):
+                raise ValueError("unexpected input name")
+            inputs.append(f"{folder}/{name}")
+        path = regular_file(root, f"{folder}/{name}")
+        if path.stat().st_size != entry["size"] or sha256_file(path) != entry["sha256"]:
+            raise ValueError("received input changed: " + name)
+    data = load_object(regular_file(root, f"{folder}/{TASK_MEMBER}"))
+    check_assignment(data)
+    check_transfer_identity(data)
+    shared, digest = context_for(root)
+    if manifest["project_id"] != shared["project_id"]:
+        raise ValueError("received assignment belongs to another project")
+    matches = data["tree_id"] == shared["tree"]["id"] and digest == data["context_sha256"]
+    if require_match and not matches:
+        raise ValueError("research context changed: review the tree and reports and request a fresh assignment")
+    return {**data, "assignment": assignment_ref(manifest, data, key),
+            "sender_revision": manifest["revision"], "inputs": inputs,
+            "context_status": "matched" if matches else "needs-review",
+            "objective": shared["objective"], "tree": shared["tree"],
+            "reports": [{"id": r["id"], "title": r["title"], "path": report_path(r["id"]),
+                         "nodes": r["content"]["nodes"]} for r in shared["reports"]]}
+
+
+def stage_assignment(root, args):
+    """Only populate a prepared candidate. The normal review allocates a new local UID."""
+    from project_transaction import transaction_root, write_atomic, encoded
+    binding = require_binding(root, write=True)
+    operation = transaction_root(root, args.operation)
+    plan = load_object(operation / "plan.json")
+    if (plan["status"] != "prepared" or plan["project_id"] != binding["project_id"]
+            or plan["base_revision"] != binding["project_revision"]):
+        raise ValueError("prepare a current transaction before staging an assignment")
+    context = assignment_context(root, args.received)
+    candidate = operation / "candidate"
+    store_path = regular_file(candidate, "records/store.json")
+    board_path = regular_file(candidate, "state/task-board.json")
+    store, board = load_object(store_path), load_object(board_path)
+    local = task_id_for_workspace(args.task)
+    if any(r["id"].casefold() == local.casefold() or
+           r.get("assignment", {}).get("package_id") == args.received for r in store["records"]):
+        raise ValueError("already staged or accepted, or local ID in use")
+    if (root / "work/explorations" / local).exists():
+        raise ValueError("existing local work folder, choose a different task ID")
+    record = {"id": local, "kind": "task", "title": context["title"], "confirmation_status": "accepted",
+              "content": context["task_content"], "assignment": context["assignment"]}
+    check_task_identity(record, binding["project_id"])
+    store["records"].append(record)
+    board["tasks"][context["priority"]].append({"task_id": local, "status": "pending"})
+    write_atomic(store_path, encoded(store))
+    write_atomic(board_path, encoded(board))
+    return {"staged": local, "review_required": True, "delegation": context}
+
+
+def task_export_plan(root, output, task_id, sources, assigned_from=None, assigned_from_uid=None,
+                     stage="result", contract_file=None):
     check_output(output, (".zip",))
     binding = require_binding(root, write=False)
     task_id = task_id_for_workspace(task_id)
@@ -172,32 +293,48 @@ def task_export_plan(root, output, task_id, sources, assigned_from=None, assigne
     data = {"task_id": task_id, "title": task["title"]}
     if "task_uid" in task:
         data["task_uid"] = task["task_uid"]
-    if "assignment" in task:
+    if stage == "assignment":
+        if assigned_from or assigned_from_uid:
+            raise ValueError("assignment identity comes from the sending task")
+        assignment_data(root, task, data, contract_file)
+    elif contract_file:
+        raise ValueError("--contract is for assignment only")
+    elif "assignment" in task:
         ref = task["assignment"]
         if ((assigned_from is not None and assigned_from != ref["task_id"]) or
                 (assigned_from_uid is not None and assigned_from_uid != ref.get("task_uid"))):
             raise ValueError("export conflicts with the confirmed task assignment")
         assigned_from, assigned_from_uid = ref["task_id"], ref.get("task_uid")
+        if "package_id" in ref:
+            data["assignment_package"] = ref["package_id"]
+            data["context_sha256"] = ref["context_sha256"]
     if assigned_from is not None:
         data["assigned_from"] = assigned_from
     if assigned_from_uid is not None:
         data["assigned_from_uid"] = assigned_from_uid
     check_transfer_identity(data)
-    report = regular_file(root, f"work/explorations/{task_id}/report.md")
-    inputs = {TASK_REPORT: report}
-    selected = {TASK_REPORT.casefold()}
+    inputs = {}
+    if stage == "result":
+        inputs[TASK_REPORT] = regular_file(root, f"work/explorations/{task_id}/report.md")
+    selected = set()
+    private = (Path(__file__).resolve().parents[1] / "private").resolve()
     for source in sources:
         name = source_member(source.name)
         if source.is_symlink() or not source.is_file() or name.casefold() in selected:
             raise ValueError(f"invalid or duplicate source file: {source}")
+        resolved = source.resolve()
+        if private in resolved.parents:
+            raise ValueError("the manager's private machine files cannot be transferred")
         selected.add(name.casefold())
-        inputs[name] = source.resolve()
+        inputs[name] = resolved
     sizes = [source.stat().st_size for source in inputs.values()]
     if any(size > MAX_ENTRY_BYTES for size in sizes) or sum(sizes) > MAX_TOTAL_BYTES:
         raise ValueError("task package exceeds archive limits")
     payload = {TASK_MEMBER: canonical_json(data), **{name: path.read_bytes() for name, path in inputs.items()}}
-    report_digest(payload[TASK_REPORT])
-    if store["project_revision"] != binding["project_revision"]:
+    if stage == "result":
+        report_digest(payload[TASK_REPORT])
+    if (store["project_revision"] != binding["project_revision"]
+            or load_object(root / "state/project.json")["revision"] != binding["project_revision"]):
         raise ValueError("project changed during export; preview again")
     manifest = {
         "format": TASK_FORMAT, "schema_version": SCHEMA, "project_id": binding["project_id"],
@@ -214,10 +351,24 @@ def verify_task(path):
     data = json.loads(payload[TASK_MEMBER])
     if not isinstance(data, dict):
         raise ValueError("task metadata must be an object")
+    if type(manifest.get("revision")) is not int or manifest["revision"] < 0:
+        raise ValueError("invalid task revision")
     check_transfer_identity(data)
     if not isinstance(data.get("title"), str) or not data["title"].strip():
         raise ValueError("task package needs a title")
-    report_digest(payload[TASK_REPORT])
+    if data.get("stage") == "assignment":
+        check_assignment(data)
+        if TASK_REPORT in payload:
+            raise ValueError("unexpected report in an assignment")
+    elif data.get("stage", "result") == "result":
+        report_digest(payload[TASK_REPORT])
+        if "assignment_package" in data or "context_sha256" in data:
+            if "assigned_from" not in data or not all(
+                    isinstance(data.get(k), str) and re.fullmatch("[0-9a-f]{64}", data[k])
+                    for k in ("assignment_package", "context_sha256")):
+                raise ValueError("invalid result assignment reference")
+    else:
+        raise ValueError("unsupported task transfer stage")
     sources = set(payload) - {TASK_MEMBER, TASK_REPORT}
     if any(name != source_member(name.removeprefix("sources/")) for name in sources):
         raise ValueError("unexpected member in task ZIP")
@@ -231,12 +382,20 @@ def receive_task(root, path):
     binding = require_binding(root, write=True)
     if manifest["project_id"] != binding["project_id"]:
         raise ValueError("task ZIP belongs to a different project")
-    receipt = {**data, "project_id": manifest["project_id"], "sender_revision": manifest["revision"],
-               "report_sha256": report_digest(payload[TASK_REPORT])}
+    dispatch = data.get("stage") == "assignment"
+    receipt = {**data, "project_id": manifest["project_id"], "sender_revision": manifest["revision"]}
+    if dispatch or "context_sha256" in data:
+        _, digest = context_for(root)
+        receipt["context_status"] = "matched" if data["context_sha256"] == digest else "needs-review"
+    if not dispatch:
+        receipt["report_sha256"] = report_digest(payload[TASK_REPORT])
     return_id = sha256_bytes(canonical_json(manifest))
-    folder = f"work/returned-tasks/{return_id}"
+    folder = f"work/received-assignments/{return_id}" if dispatch else f"work/returned-tasks/{return_id}"
     target = root / folder
-    files = {**payload, "receipt.json": canonical_json(receipt)}
+    # A changed local research tree must not change an earlier immutable receipt.
+    files = {**payload, "receipt.json": canonical_json({k: v for k, v in receipt.items() if k != "context_status"})}
+    if dispatch:
+        files["manifest.json"] = canonical_json(manifest)
     if target.exists():
         if any(regular_file(root, f"{folder}/{name}").read_bytes() != body for name, body in files.items()):
             raise ValueError("received task folder already contains changed files")
@@ -253,6 +412,9 @@ def receive_task(root, path):
                 write_new(staging, name, body)
             staging.rename(target)
     store = load_object(root / "records/store.json")
+    if dispatch:
+        return {**receipt, "received_assignment": return_id, "pending_directory": str(target),
+                "inputs": sorted(set(payload) - {TASK_MEMBER}), "review_required": True}
     receipt["assignment_status"] = assignment_status(data, store)
     if receipt["assignment_status"] == "needs-review":
         receipt["assignment_notice"] = "Only a task number was supplied. Review the original assignment before linking."
@@ -275,7 +437,7 @@ def verify(path):
             or data["revision"] < 0):
         raise ValueError("invalid package identity or revision")
     if (not isinstance(data["project_id"], str) or not data["project_id"].startswith("proj-")
-            or not SKILL_RE.fullmatch(data["skill_name"]) or len(data["skill_name"]) > 63):
+            or not portable_name(data["skill_name"]) or not SKILL_RE.fullmatch(data["skill_name"]) or len(data["skill_name"]) > 63):
         raise ValueError("invalid project or child skill name")
     if set(data["objective"]) != set(OBJECTIVE_FIELDS):
         raise ValueError("invalid portable objective contract")
@@ -390,12 +552,19 @@ def main():
         sub = commands.add_parser(command)
         sub.add_argument("--project-skill", required=True, type=Path)
         sub.add_argument("--task", required=True)
+        sub.add_argument("--stage", choices=("assignment", "result"), default="result")
+        sub.add_argument("--contract", type=Path, help="confirmed JSON contract for an assignment")
         sub.add_argument("--assigned-from", metavar="A_TASK_ID", help="original task ID if assigned by the receiving device")
         sub.add_argument("--assigned-from-uid", help="original task UID from the approved assignment brief")
         sub.add_argument("--source", type=Path, action="append", default=[])
         sub.add_argument("--output", required=True, type=Path)
         if command == "export-task":
             sub.add_argument("--approved-preview-sha256", required=True)
+    stage = commands.add_parser("stage-assignment")
+    stage.add_argument("--project-skill", required=True, type=Path)
+    stage.add_argument("--operation", required=True)
+    stage.add_argument("--received", required=True)
+    stage.add_argument("--task", required=True, help="unused local task ID")
     receiver = commands.add_parser("receive-task")
     receiver.add_argument("package", type=Path)
     receiver.add_argument("--project-skill", required=True, type=Path)
@@ -415,13 +584,18 @@ def main():
         elif args.command in ("preview-task", "export-task"):
             output = args.output.resolve()
             preview, manifest, payload = task_export_plan(
-                args.project_skill.resolve(), output, args.task, args.source, args.assigned_from, args.assigned_from_uid
+                args.project_skill.resolve(), output, args.task, args.source, args.assigned_from, args.assigned_from_uid,
+                args.stage, args.contract
             )
             result = preview if args.command == "preview-task" else publish_zip(
                 output, args.approved_preview_sha256, preview, manifest, payload, verify_task
             )
+        elif args.command == "stage-assignment":
+            result = stage_assignment(args.project_skill.resolve(), args)
         elif args.command == "receive-task":
+            from render_project_page import refresh_if_present
             result = receive_task(args.project_skill.resolve(), args.package)
+            result["project_page"] = refresh_if_present(args.project_skill.resolve())
         elif args.command == "restore":
             result = restore(args.package, args.destination.resolve())
         else:

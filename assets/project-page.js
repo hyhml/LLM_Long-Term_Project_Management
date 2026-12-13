@@ -121,10 +121,26 @@ function jump(id,label){const button=el('button',label||byId.get(id)?.title||id)
 function addReport(parent,report){const row=el('div',undefined,'row');row.append(el('strong',report.title),el('p'));row.lastChild.append(fileLink(report.path,'打开【研究报告】'));const refs=el('p','关联节点：');for(const id of report.nodes)refs.append(jump(id),' ');row.append(refs);for(const source of data.sources.filter(item=>report.source_refs.includes(item.id))){const button=el('button',source.title);button.onclick=()=>showSource(source);row.append(button,' ');}parent.append(row);}
 function addNote(parent,note){const row=el('div',undefined,'row');row.append(el('strong',note.title),el('span',statusLabels[note.status],'pill'),el('pre',note.text||'打开【研究思路记录】查看内容。'));if(note.excerpt_only)row.append(el('small','这里只显示摘要，原文完整保留。'));row.append(el('p'));row.lastChild.append(fileLink(note.path,'打开【研究思路记录】'));parent.append(row);}
 function addSource(parent,source){const button=el('button',undefined,'item-card source-card');const location=source.storage.location;button.append(el('strong',source.title),el('small','原位置：'+(typeof location==='string'?location:(location?JSON.stringify(location):'尚未登记'))));button.onclick=()=>showSource(source);parent.append(button);}
+function showTransfer(parent, t) {
+  const row=el('div',undefined,'row');
+  parent.append(row);
+  if(t.kind==='unreadable'){row.append(el('small','无法读取接收记录 · '+t.key.slice(0,10),'notice'));return;}
+  const incoming=t.kind==='assignment';
+  const status=incoming?(t.local?'已建立本地执行任务':'待审阅委派'):(t.report?'已归档':'成果待审阅');
+  const link={independent:'独立提出',matched:'委派关系已核对','needs-review':'旧编号待核对',mismatch:'身份冲突，待核对'};
+  row.append(el('strong',t.title),el('span',status,'pill'),
+    el('p',(incoming?'下发':'回传')+' · '+t.task+' · '+t.key.slice(0,10)+(t.local?' → 本地 '+t.local:'')+(link[t.status]?' · '+link[t.status]:'')));
+  if(t.inputs.length)row.append(el('p',(incoming?'输入文件':'随附材料')+' · '+t.inputs.join('、')));
+  row.append(fileLink(t.directory+'/task.json','查看任务说明'));
+  if(!incoming)row.append(' ',fileLink(t.directory+'/report.md','查看回传报告'));
+  if(t.report)row.append(' ',fileLink(data.reports.find(r=>r.id===t.report)?.path,'查看已归档版本'));
+}
 function addTask(parent,item,priority){
   const record=data.task_records.find(task=>task.id===item.task_id),row=el('div',undefined,'row');
   row.append(el('strong',record?.title||item.task_id),el('p',`${priority==='high'?'高优先级':'低优先级'} · ${taskLabels[item.status]||item.status}`));
   for(const ref of record?.content.research_tree_refs||[])row.append(jump(ref.node_id),' ');
+  if(record?.assignment)row.append(el('p','受委派 · 来源任务 '+record.assignment.task_id));
+  for(const t of data.transfers||[])if(t.local===item.task_id)showTransfer(row,t);
   const paths=data.task_files[item.task_id];
   if(paths===null){
     row.append(el('small',`原编号「${item.task_id}」无法用于【任务区】目录。已保留【任务】记录，未读取工作文件。`,'notice'));
@@ -171,6 +187,10 @@ let drag=null;
 $('viewport').onpointerdown=event=>{if(event.button!==0||event.target.closest('button,a')||event.pointerType==='touch')return;drag={x:event.clientX,y:event.clientY,left:$('viewport').scrollLeft,top:$('viewport').scrollTop};$('viewport').setPointerCapture(event.pointerId);$('viewport').classList.add('dragging');};
 $('viewport').onpointermove=event=>{if(drag){$('viewport').scrollLeft=drag.left+drag.x-event.clientX;$('viewport').scrollTop=drag.top+drag.y-event.clientY;}};
 function endDrag(){drag=null;$('viewport').classList.remove('dragging');}$('viewport').onpointerup=endDrag;$('viewport').onpointercancel=endDrag;
+if(data.transfers?.length){
+  $('transfer-panel').hidden=false;
+  for(const t of data.transfers)showTransfer($('transfer-list'),t);
+}
 taskRows($('tasks'));
 for(const report of data.reports.filter(item=>!item.nodes.length))addReport($('unassigned'),report);
 for(const note of data.discussions.filter(item=>!item.nodes.length))addNote($('unassigned'),note);

@@ -23,6 +23,9 @@
 </div>
 <details class="panel"><summary>本项目【工具】· 【候选工具】与已入库条目</summary><p>长【任务】中暂存【候选工具】，结束前由用户筛选价值和归属；整理、验证后再审核入库。【共用工具库】通过【总 Skill】的共用搜索入口查找。</p><div id="project-tools"></div></details>
 <details class="panel" id="material-directory"><summary>【横向材料目录】 · 当前项目</summary><p>材料沿所属分支或【任务】纵向存放。目录帮助定位原位置和引用报告；跨项目定位使用明确指定项目的共用目录【工具】。</p><div class="toolbar"><label for="material-search">搜索【原始材料】</label><input id="material-search" type="search" placeholder="【原始材料】名称、登记信息"><button id="clear-materials">清除搜索</button></div><p id="material-status" aria-live="polite" class="muted"></p><div id="materials" class="cards"></div></details>
+<details class="panel" id="transfer-panel" hidden><summary>跨设备【任务】 · 下发与回传</summary>
+<p class="muted">先核对研究背景和任务约定。接收后仍须分别审阅报告、树修改与任务完成状态。</p>
+<div id="transfer-list"></div></details>
 <details class="panel"><summary>项目【任务】与未关联到节点的记录</summary><h3>项目【任务】</h3><div id="tasks"></div><h3>项目级【研究报告】与【研究思路记录】</h3><div id="unassigned"></div></details>
 <section class="panel" id="commentary-panel"><h2>项目说明 · 给人读的注释</h2><p id="commentary-state"></p><pre id="commentary"></pre><div id="commentary-link"></div><details><summary>【研究树】与日常工作如何联系</summary><p>【研究树】组织研究对象、部件及问题之间的联系。【研究报告】保存详细论证，【原始材料】保留原始依据。用户的想法和理由可以先积累为【研究思路记录】，再由用户发起【集中整理】。</p><p>【任务】从用户灵感或【研究树】展开，确认后在独立【任务区】执行，【研究报告】经审阅【归档】。树的修订另行确认。日常本地工作直接读取工作目录；跨设备时再使用【打包】和【任务打包】。</p><p>AI 按需读取代码、规则和结构化内容；本页和人工注释解释这些内容的含义及理由。</p></details></section>
 <details class="panel"><summary>已接受的【集中整理】结果</summary><div id="reviews"></div></details>

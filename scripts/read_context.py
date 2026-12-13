@@ -11,7 +11,7 @@ import sys
 from project_binding import framework_root, require_binding
 from render_project_views import load_inputs
 from research_catalog import discussion_list, tree_record
-from research_work import reports, report_path, regular_file, is_safe_id
+from research_work import reports, report_path, regular_file, is_safe_id, delegation_context
 
 
 def rules():
@@ -119,6 +119,13 @@ def read_context(root, command='open', identifier=None, limit=10, offset=0):
             raise ValueError('unknown task: ' + task_id)
         focus = project.get('current_focus') or {}
         contract = focus.get('task_contract') if focus.get('active_task_id') == task_id else None
+        delegated = delegation_context(root, record, require_match=False)
+        if delegated:
+            if delegated['context_status'] != 'matched':
+                result['issues'].append('Research context changed. Review with the sender before execution.')
+            if contract and contract != delegated['contract']:
+                result['issues'].append('Local and assigned contracts differ. Confirm scope before execution.')
+            contract = contract or delegated['contract']
         folder = f'work/explorations/{task_id}' if is_safe_id(task_id) else None
         note = None
         if folder is None:
@@ -141,7 +148,7 @@ def read_context(root, command='open', identifier=None, limit=10, offset=0):
         elif not isinstance(contract, dict) or any(key not in contract for key in ('expected_result', 'scope', 'non_goals', 'acceptance_evidence', 'allowed_side_effects', 'stop_condition')):
             result['issues'].append('Current task contract is incomplete; confirm missing constraints before execution.')
         return {'record': record, 'scheduling': next((t for t in tasks if t['id'] == task_id), None),
-                'contract': contract, 'working_note': note,
+                'contract': contract, 'working_note': note, 'delegation': delegated,
                 'report': report,
                 'nodes': page([brief(ref['node_id']) for ref in refs], limit, offset)}
 

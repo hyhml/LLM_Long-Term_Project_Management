@@ -1,4 +1,5 @@
 private/local-environment.json
+private/python-*.txt
 __pycache__/
 *.pyc
 

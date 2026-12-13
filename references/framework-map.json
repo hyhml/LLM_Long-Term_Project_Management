@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "framework_version": "0.10.0",
+  "framework_version": "0.11.0",
   "compatibility": {
     "current_entry_protocol": 1,
     "supported_entry_protocols": [
@@ -190,9 +190,16 @@
       "status": "active"
     },
     {
+      "id": "research-transfer",
+      "load_priority": "low",
+      "trigger": "Working with the research tree, archiving reports or transferring research, assigned tasks or results across devices.",
+      "reference": "references/research-content-tree.md",
+      "status": "active"
+    },
+    {
       "id": "explore-package",
       "load_priority": "low",
-      "trigger": "A confirmed task is being explored, or the user needs to transfer a task whose workspace cannot be shared.",
+      "trigger": "A confirmed task is being explored or the user explicitly requests a legacy .llmpack handoff.",
       "reference": "modules/handoff/explore-and-package.md",
       "status": "active"
     },
@@ -284,7 +291,7 @@
     {
       "id": "environment",
       "title": "本机【工具】配置",
-      "description": "你授权后，检测本机可用【工具】、Skill 和模型，并将配置保存在本机。",
+      "description": "Windows 和 WSL 使用同一套程序。你授权后，记录本机 Python 路径、可用【工具】、Skill 和模型。",
       "directory": "modules/environment",
       "entrypoint": "modules/environment/environment_profile.py",
       "references": [

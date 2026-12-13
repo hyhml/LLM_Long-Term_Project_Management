@@ -17,6 +17,8 @@ COMMANDS = (
     "codex",
     "git",
     "python3",
+    "python",
+    "py",
     "node",
     "npm",
     "uv",
@@ -145,11 +147,17 @@ def save_profile(profile: dict) -> dict:
     profile["schema_version"] = 1
     profile["profile_revision"] = previous_revision + 1
     profile["status"] = "user-confirmed"
+    profile["runtime"] = {"executable": sys.executable, "platform": os.name, "python": platform.python_version()}
     profile["confirmed_at"] = utc_now()
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(".tmp")
     temporary.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(destination)
+    # Native launchers can use this derived path even when Python is absent from PATH.
+    hint = destination.with_name(f"python-{os.name}.txt")
+    temp_hint = hint.with_suffix(".tmp")
+    temp_hint.write_bytes((sys.executable + "\n").encode("utf-8"))
+    temp_hint.replace(hint)
     return {"saved": str(destination), "profile_revision": profile["profile_revision"]}
 
 

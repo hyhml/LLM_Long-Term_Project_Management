@@ -19,6 +19,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 from project_binding import require_binding
+from platform_support import portable_name, publish_new
 
 FORMAT = "llm-long-term-project-handoff"
 SCHEMA_VERSION = 1
@@ -68,7 +69,7 @@ def safe_member(name: str) -> str:
     if "\\" in name or name.startswith("/"):
         raise PackageError(f"unsafe archive path: {name}")
     path = PurePosixPath(name)
-    if not name or path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+    if not name or path.is_absolute() or path.as_posix() != name or not path.parts or not all(map(portable_name, path.parts)):
         raise PackageError(f"unsafe archive path: {name}")
     return path.as_posix()
 
@@ -223,7 +224,7 @@ def export_package(args: argparse.Namespace) -> dict:
                     archive.write(value, arcname=name)
         # Verify the temporary archive against the approved manifest before it becomes final.
         read_verified(temporary_path)
-        temporary_path.replace(output)
+        publish_new(temporary_path, output)
     finally:
         if temporary_path.exists():
             temporary_path.unlink()
@@ -243,7 +244,7 @@ def read_verified_payload(path: Path, format_name: str, schema_version) -> tuple
         if len(infos) > MAX_ENTRIES + 1:
             raise PackageError(f"archive contains more than {MAX_ENTRIES} payload entries")
         names = [safe_member(info.filename) for info in infos]
-        if len(names) != len(set(names)):
+        if len(names) != len({n.casefold() for n in names}):
             raise PackageError("archive contains duplicate members")
         for info in infos:
             mode = (info.external_attr >> 16) & 0o170000

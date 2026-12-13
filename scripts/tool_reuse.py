@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
-import fcntl
 import json
 from pathlib import Path
 import shutil
 import tempfile
 
+from platform_support import exclusive_lock
 from project_binding import load_object as load, sha256_file, require_binding
 from render_project_views import encoded, write_atomic
 from research_catalog import digest_object, normalize
@@ -38,8 +38,7 @@ def checked(root, relative):
 def locked(root):
     root.mkdir(parents=True, exist_ok=True)
     path = checked(root, '.lock')
-    with path.open('a') as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+    with exclusive_lock(path):
         yield
 
 
@@ -231,7 +230,7 @@ def local_publish(preview, approval, library):
                 write_atomic(staging / 'receipt.json', encoded({'preview_sha256': approval, 'manifest_sha256': digest_object(manifest)}))
                 staging.rename(target)
         old['entries'][manifest['tool_id']] = {'tool_id': manifest['tool_id'], 'version': manifest['version'],
-                                              'manifest': str((target / 'manifest.json').relative_to(library))}
+                                              'manifest': (target / 'manifest.json').relative_to(library).as_posix()}
         try:
             write_atomic(index, encoded(old))
         except Exception:
@@ -423,7 +422,7 @@ def project_summary(root, store):
                         continue
                     pending.append({**{key: item[key] for key in ('tool_id', 'title', 'purpose', 'status', 'validation')},
                         'task_id': folder.name, 'selection': item.get('selection', {}), 'scope': 'task',
-                        'path': str((folder / 'catalog.json').relative_to(root))})
+                        'path': (folder / 'catalog.json').relative_to(root).as_posix()})
             except (OSError, ValueError, KeyError, TypeError) as error:
                 errors.append({'task_id': folder.name, 'error': str(error)})
     return {'archived': list(latest.values()), 'pending': pending, 'unreadable': errors}

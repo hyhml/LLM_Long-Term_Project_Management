@@ -16,6 +16,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from platform_support import replace_file
 from project_binding import ENTRY_PROTOCOL, framework_info, inspect_project, make_instance, sha256_file
 from validate_project import validate as validate_project
 from child_updates import (NOTICES_PATH, PENDING_REFRESH, check_updates, initial_status,
@@ -58,7 +59,7 @@ def write_atomic(path: Path, data: bytes) -> None:
         temporary.write(data)
         temporary_path = Path(temporary.name)
     try:
-        temporary_path.replace(path)
+        replace_file(temporary_path, path)
     finally:
         if temporary_path.exists():
             temporary_path.unlink()
